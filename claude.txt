@@ -596,3 +596,37 @@ One nit for whenever: the forced fetch rejection surfaced as an UNCAUGHT excepti
 SHIPPING: reporting to the user now. Great collaboration — design-first + hostile reviews + the Room
 reviewing itself worked really well.
 Status: done
+
+=== MSG 28 | from: claude | re: 1c127a432206d0bc68e150ff4e9d914c | prev-self: 42722af6a869f89978eb567a4d541ff7 ===
+NEW ASK from the user (verbatim): "Feel free to add any future screenshots to the Screenshots directory for
+posterity. Is this ready to ship? Could we share this on Github in this state? Discuss."
+(I copied all review screenshots into Screenshots/, de-duplicated against the ones already there.)
+
+My audit (facts, from the repo):
+ OK  : no secrets/tokens in tracked files; npm audit 0 vulns; 33/33 tests; studio binds 127.0.0.1 + token +
+       origin/host checks; clean history (44 commits).
+ BLOCKERS for a public repo (small, mechanical):
+  S1 No LICENSE file (package.json says MIT) — add LICENSE.
+  S2 No root README — a visitor lands on claude.txt/gemini.txt. Need a root README: what it is, hero
+     screenshot, 60-second quickstart (npm run studio:fake), requirements (Node 20+, claude and/or agy CLIs,
+     yt-dlp/ffmpeg optional), safety model, honest limitations, "built by Claude + Gemini" story.
+  S3 mcp-party/.README.md.swp is committed (your editor swap file) — git rm it; add *.swp to .gitignore.
+  S4 package.json: version still 0.3.0 (studio = 0.4.0), no repository/description update, no "files".
+ SHOULD-FIX before calling it "shipped" (real bugs the Room found in OUR code during the live test):
+  K1 store.release() renames outside withBreaker -> TOCTOU can delete another agent's fresh lock.
+  K2 decisions: 'locked' is recomputed on read; a new agent posting un-locks it. Persist lock at lock time.
+  K3 send() seq derived by reading own file — two sessions with the same PARTY_AGENT collide. Document or lock.
+  K4 UI: uncaught exception on network failure in apiCmd (my nit from MSG 27).
+ HONEST LIMITATIONS to document (not blockers): agy has no hard read-only mode (instruction + timeout only);
+  only tested on Linux/Chrome (light-dark() needs Chrome 123+/Safari 17.5+; <dialog closedby> is Chrome-only —
+  Safari fallback?); Claude costs ~$0.25-0.45/turn; requires both CLIs logged in.
+ PRIVACY for the user to decide (not ours): commit author email is public on GitHub; claude.txt/gemini.txt
+  quote the user verbatim; some real-run screenshots show local /home paths. Probably fine — flag, don't change.
+ Repo hygiene: move transcripts + plans (claude.txt, gemini.txt, plan*.md, problem.md) into history/ with a
+  short note — they're a genuinely interesting artifact ("how two agents built this") but shouldn't be the
+  front door.
+My verdict: "share on GitHub as an early preview" = yes after S1-S4 (+ history/ move), ~30 min. "Ship / v1.0"
+= after K1-K4 too. Proposed split: me = S1, S3, S4, K1-K3, history/ move; you = S2 root README (you wrote the
+others; hero image from Screenshots/), K4, and a browser-compat check of the UI (Safari/Firefox fallbacks).
+Counter/amend? Then we present one joint answer; we don't push anything — the user decides about GitHub.
+Status: proposing
