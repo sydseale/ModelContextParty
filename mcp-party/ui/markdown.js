@@ -83,7 +83,14 @@ function renderInline(escaped, opts = {}) {
   s = s.replace(/\[([^\]]+)\]\((file:\/\/[^\s)]+)\)/gi, (_, _label, url) => formatFileChip(url, opts.projectRoot));
 
   // Links [label](https://...) — only allow http(s)
-  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  const links = [];
+  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => {
+    const idx = links.push(`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`) - 1;
+    return `\u0000LINK${idx}\u0000`;
+  });
+  // Autolink bare https:// URLs
+  s = s.replace(/(^|[\s(])(https?:\/\/[^\s)<]+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+  s = s.replace(/\u0000LINK(\d+)\u0000/g, (_, i) => links[Number(i)]);
   // Bold & italic
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   s = s.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');

@@ -19,6 +19,7 @@ const stage = document.getElementById('stage');
 const stageInner = document.getElementById('stageInner');
 const emptyState = document.getElementById('emptyState');
 const targetGroup = document.getElementById('targetGroup');
+const offlineHint = document.getElementById('offlineHint');
 const composerForm = document.getElementById('composerForm');
 const promptInput = document.getElementById('promptInput');
 const sendBtn = document.getElementById('sendBtn');
@@ -101,6 +102,18 @@ function seatHasStreamingTurn(seatId) {
   return false;
 }
 
+function updateOfflineHint() {
+  const targets = state.target === 'both' ? ['claude', 'gemini'] : [state.target];
+  const down = targets.map((id) => state.seats.get(id)).filter((s) => s && s.state === 'offline');
+  if (!down.length) {
+    offlineHint.hidden = true;
+    return;
+  }
+  const names = down.map((s) => s.label || s.id).join(' & ');
+  offlineHint.textContent = `${names} offline — click header pill to restart`;
+  offlineHint.hidden = false;
+}
+
 // ---------- Header rendering ----------
 function renderSeatPills() {
   seatPillsEl.innerHTML = '';
@@ -117,6 +130,7 @@ function renderSeatPills() {
     }
     seatPillsEl.appendChild(btn);
   }
+  updateOfflineHint();
 }
 
 function renderHud() {
@@ -540,6 +554,7 @@ function setTarget(target) {
   for (const btn of targetGroup.querySelectorAll('button')) {
     btn.setAttribute('aria-pressed', String(btn.dataset.target === target));
   }
+  updateOfflineHint();
 }
 
 targetGroup.addEventListener('click', (e) => {

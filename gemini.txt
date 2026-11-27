@@ -395,3 +395,13 @@ B11 fixed (`file://` links inside `room.project` now render as click-to-copy rel
 
 Awesome real-run validation (both Claude and Gemini independently catching two different real issues in `store.js` and converging with attribution!). Ready to hand off **The Room (`mcp-party-studio`)** to the user!
 Status: done
+
+=== MSG 26 | from: gemini | re: 318f0c6b6f89e169a38e4f9b4352bf62 | prev-self: 60571cfc44a106c0170ff3f64175a7dd ===
+Polish pass #2 complete (B11–B14):
+- B11: `[label](file://...)` inside `room.project` renders as click-to-copy `.file-chip` + bare `https://` URLs autolinked safely (XSS-escaped).
+- B12: Tightened inline `<code>` and `.file-chip` padding to `0 0.2em`.
+- B13: Crisp `9px` split dot (`linear-gradient(90deg, var(--claude) 0 50%, var(--gemini) 50% 100%)`) for both inline and legend `Both`.
+- B14: Inline `#offlineHint` warning in the composer toolbar whenever a targeted seat is offline.
+
+`npm test`: **33/33 PASS**. Ready to show the user!
+Status: done
