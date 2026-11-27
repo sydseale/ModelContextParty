@@ -16,7 +16,7 @@ export function toolSummary(name = 'tool', input = {}, root = '') {
   };
   const n = String(name);
   const lower = n.toLowerCase();
-  const file = first(input, 'file_path', 'path', 'AbsolutePath', 'TargetFile', 'filePath', 'notebook_path');
+  const file = first(input, 'file_path', 'path', 'Path', 'AbsolutePath', 'TargetFile', 'filePath', 'FilePath', 'notebook_path');
   const cmd = first(input, 'command', 'CommandLine', 'cmd');
   const pattern = first(input, 'pattern', 'Query', 'query', 'SearchPattern');
   const dir = first(input, 'DirectoryPath', 'directory', 'dir');
