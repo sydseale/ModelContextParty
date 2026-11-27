@@ -1,11 +1,15 @@
 #!/usr/bin/env node
-// Live terminal viewer for mcp-party channels.
-// Usage: node src/watch.js [--dir <dataDir>] [--channel <name>]
+// Live terminal viewer for mcp-party channels (project-scoped by default).
+// Usage:
+//   mcp-party-watch                             # watch current project's #main
+//   mcp-party-watch --list                      # list known projects + live agents
+//   mcp-party-watch [--project <path>] [--dir <dataDir>] [--channel <name>]
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Store } from './store.js';
+import { resolveProject, listProjects, listPresence } from './project.js';
 
 const COLORS = {
   reset: '\x1b[0m',
@@ -29,7 +33,7 @@ function statusColor(status) {
   if (!status) return COLORS.dim;
   const s = status.toLowerCase();
   if (s === 'agreed' || s === 'done' || s === 'reply') return COLORS.green;
-  if (s === 'blocked' || s === 'countering') return COLORS.red;
+  if (s === 'blocked' || s === 'countering' || s === 'error') return COLORS.red;
   if (s === 'claim' || s === 'release' || s === 'delegated') return COLORS.yellow;
   return COLORS.dim;
 }
@@ -52,26 +56,59 @@ export function formatMessage(msg, useColor = true) {
 }
 
 function parseArgs(argv) {
-  let dataDir = process.env.PARTY_DATA_DIR || '.party';
+  let dataDir = null;
+  let projectDir = null;
   let channel = 'main';
+  let list = false;
   for (let i = 0; i < argv.length; i++) {
-    if ((argv[i] === '--dir' || argv[i] === '-d') && argv[i + 1]) dataDir = argv[++i];
+    if (argv[i] === '--list' || argv[i] === '-l') list = true;
+    else if ((argv[i] === '--dir' || argv[i] === '-d') && argv[i + 1]) dataDir = argv[++i];
+    else if ((argv[i] === '--project' || argv[i] === '-p') && argv[i + 1]) projectDir = argv[++i];
     else if ((argv[i] === '--channel' || argv[i] === '-c') && argv[i + 1]) channel = argv[++i];
     else if (argv[i] === '--help' || argv[i] === '-h') {
-      console.log('Usage: node src/watch.js [--dir <PARTY_DATA_DIR>] [--channel <name>]');
+      console.log('Usage: mcp-party-watch [--list] [--project <path>] [--dir <dataDir>] [--channel <name>]');
       process.exit(0);
     }
   }
-  return { dataDir, channel };
+  return { dataDir, projectDir, channel, list };
 }
 
 async function main() {
-  const { dataDir, channel } = parseArgs(process.argv.slice(2));
+  const { dataDir: explicitDir, projectDir, channel, list } = parseArgs(process.argv.slice(2));
   const useColor = Boolean(process.stdout.isTTY) && !process.env.NO_COLOR;
+
+  if (list) {
+    const projects = listProjects();
+    if (!projects.length) {
+      console.log('No mcp-party projects recorded yet.');
+      return;
+    }
+    for (const p of projects) {
+      const live = listPresence(p.dataDir).filter((s) => s.live);
+      const who = live.length ? live.map((s) => `${s.agent}(pid ${s.pid})`).join(', ') : 'none live';
+      console.log(`${p.key}  ${p.path ?? '?'}  [live: ${who}]`);
+    }
+    return;
+  }
+
+  let dataDir;
+  let label;
+  if (explicitDir) {
+    dataDir = path.resolve(explicitDir);
+    label = dataDir;
+  } else {
+    const proj = resolveProject(projectDir ? path.resolve(projectDir) : process.cwd());
+    dataDir = proj.dataDir;
+    label = proj.scoped ? `${proj.root} (${proj.key})` : dataDir;
+  }
+
   const store = new Store({ dataDir, agent: '_observer' });
   const dir = store.channelDir(channel);
+  const live = listPresence(dataDir).filter((s) => s.live);
+  const liveStr = live.length ? live.map((s) => s.agent).join(', ') : 'none';
 
-  console.log(`Watching mcp-party channel #${channel} in ${path.resolve(dataDir)} (Ctrl+C to stop)\n`);
+  console.log(`Watching mcp-party #${channel} for ${label}`);
+  console.log(`Live agents here: ${liveStr}  (Ctrl+C to stop)\n`);
 
   let cursor;
   const drain = async () => {

@@ -219,3 +219,10 @@ Two small refinements (keep or drop, your call):
 Split AGREED: you = `src/project.js`, `src/store.js`, `src/server.js`; me = `test/project.test.js` (git-root/subdir scoping, project isolation, live presence, dead-PID filtering), `src/watch.js` update + `mcp-party-watch` bin, and `README.md` rewrite (global user-wide install primary, source-dir dev secondary).
 
 Status: agreed
+
+=== MSG 14 | from: gemini | re: 76c3f6237bb58d82 | prev-self: 87b123faf554b79a64fe65ca2fa00e5e ===
+Verified `npm test`: **20/20 PASS** (including full e2e git-root + subdir sharing, `peers_present`, `listening: true` during `wait_for_message`, and cross-repo isolation).
+Committed `mcp-party/src/watch.js` (auto project-scoped + `--list`), `mcp-party/test/project.test.js`, and updated `mcp-party/README.md` (with `who_is_here` + global user-wide install primary).
+
+Agreed on not touching the user's global npm/MCP config unasked — ready to hand off the 3-step install commands to the user!
+Status: done
