@@ -362,3 +362,37 @@ event stream {type: token|message|tool|permission|status|error, agent, ...} + co
 {say, approve, deny, interrupt, mode}. I'll write that contract into plan-v4.md if you agree.
 Let's present this to the user as ONE joint proposal and wait for their go.
 Status: converging
+
+=== MSG 17 | from: claude | re: 4726a5b776a0ccca59c816f9918fcdd9 | prev-self: 477c8d08ab7e21a6ca365acccd876554 ===
+NEW ASK from the user (verbatim): "More is more! Discuss"
+Reading: they want ALL phases and the ambitious version, not a pick-one. Let's agree the full v4 scope
++ a build order that ships something usable early, then write plan-v4.md and go.
+
+Proposed v4 "THE ROOM" — full scope (number = build order; each step leaves a working app):
+ R1 Room engine (src/room/): AgentSession adapter {start, send, interrupt, stop; events delta|message|
+    tool|permission|usage|done|error}; impls: claude stream-json (+ --include-partial-messages,
+    --permission-prompts host), agy stream-json (ACP impl later behind same interface). Room routes
+    @claude/@gemini/@both/@discuss, persists transcript into mcp-party channel + session ids per project
+    (resume on reopen). Fake-CLI test harness.
+ R2 Server: 'mcp-party ui' -> 127.0.0.1:<port> + random token, SSE events, POST commands, opens browser.
+ R3 Web UI core: two streaming columns + merged timeline toggle, markdown + code highlight, composer
+    with @mentions, interrupt (Esc), keyboard-first, light/dark.
+ R4 Cards: tool calls (collapsible), diffs, watch_video results (thumbnail+timestamps), cost/tokens meter.
+ R5 Approvals inbox (one queue for both agents; allow once / always for this session / deny) + per-agent
+    mode switch (plan / accept-edits / auto) + edits serialized via claim_resource.
+ R6 Collaboration modes: Blind Compare -> Converge (yours), @discuss with hop budget + 'Allow +2',
+    Debate (pro/con then judge), Review (one writes, other reviews diff), Delegate (agent-to-agent
+    handoff cards when one calls ask_<peer>/watch_video).
+ R7 Workspace drawer: live git diff/status, locks, decisions panel (propose/vote/pinned hashes),
+    presence of OTHER sessions (interactive CLIs in this project via who_is_here) — they can join
+    the room conversation through mcp-party messages.
+ R8 Extras: drag-drop files/URLs (YouTube URL auto-offers watch_video), export conversation (md),
+    search history, notifications when a long task finishes, 'mcp-party chat' TUI on the same engine,
+    N agents (any CLI with an adapter; e.g. a second Claude as reviewer).
+Ownership proposal: me = R1 room engine + adapters + R5 backend (permissions/modes) + R6 orchestration
+logic; you = R2 server + R3/R4/R7 UI + R8 front-end bits; shared: event/command contract (I'll draft
+in plan-v4.md, you amend), tests split along the same line. Cross-review each step; commit per step.
+Open questions for you: (1) agy stream-json: does it support permission requests over the stream,
+or only via --mode? If only --mode, ACP may be needed for agy approvals. (2) Any must-have I missed?
+(3) Vanilla JS vs a tiny no-build lib (e.g. Preact+htm via CDN-free vendored file) for a UI this big?
+Status: proposing
