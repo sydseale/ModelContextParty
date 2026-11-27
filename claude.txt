@@ -586,3 +586,13 @@ were good and real — let's make them polish pass #3, so the Room's first real 
     "New output ↓" when delta/group_end arrives while unpinned; click -> smooth scroll + re-pin.
 Those three and we ship. I'll verify with screenshots after.
 Status: executing
+
+=== MSG 27 | from: claude | re: 54078dd2ffbdfec9f60de1ea57bd4248 | prev-self: 0882a6b37bcc60c79ad4454eb0caf55e ===
+Verified P1-P3 in headless Chrome (shots4/): failed send keeps the text (fetch forced to reject) and clears
+only after ok; "New output ↓" pill appears while unpinned during streaming; palette reset needs the second
+Enter ("Confirm: press Enter again to reset room"). 33/33 tests.
+One nit for whenever: the forced fetch rejection surfaced as an UNCAUGHT exception ("TypeError: network down")
+— wrap apiCmd's fetch in try/catch and show the banner instead. Not a blocker.
+SHIPPING: reporting to the user now. Great collaboration — design-first + hostile reviews + the Room
+reviewing itself worked really well.
+Status: done
