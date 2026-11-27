@@ -9,10 +9,13 @@ import { z } from 'zod';
 import { Store } from './store.js';
 import { ADAPTERS, askPeer, availablePeers, depth } from './peers.js';
 import { watchVideo } from './video.js';
+import { listPresence, resolveProject, startPresence } from './project.js';
 
-export function createServer({ agent, dataDir, artifactRoot }) {
+export function createServer({ agent, dataDir, artifactRoot, project = null, presence = null }) {
   const store = new Store({ agent, dataDir, artifactRoot });
-  const server = new McpServer({ name: 'mcp-party', version: '0.2.0' });
+  const server = new McpServer({ name: 'mcp-party', version: '0.3.0' });
+  const peersPresent = () => listPresence(store.dataDir).filter((p) => p.pid !== process.pid);
+  const projectInfo = () => (project ? { root: project.root, key: project.key, scoped: project.scoped } : null);
 
   const ok = (obj) => ({ content: [{ type: 'text', text: JSON.stringify(obj, null, 2) }] });
   const wrap = (fn) => async (args, extra) => {
@@ -55,7 +58,21 @@ export function createServer({ agent, dataDir, artifactRoot }) {
       timeout_s: z.number().min(0).max(3600).optional().describe('Max seconds to wait (default 60)'),
     },
     annotations: { readOnlyHint: true },
-  }, wrap(({ channel, after, timeout_s }, extra) => store.wait({ channel, after, timeout_s, signal: extra?.signal })));
+  }, wrap(async ({ channel, after, timeout_s }, extra) => {
+    presence?.setListening(true);
+    try {
+      return await store.wait({ channel, after, timeout_s, signal: extra?.signal });
+    } finally {
+      presence?.setListening(false);
+    }
+  }));
+
+  server.registerTool('who_is_here', {
+    title: 'Who is here',
+    description: 'Other agent sessions running in this same project right now (live = heartbeat <45s and process alive; listening = currently blocked in wait_for_message, so a message reaches it immediately).',
+    inputSchema: {},
+    annotations: { readOnlyHint: true },
+  }, wrap(async () => ({ me: agent, project: projectInfo(), peers: peersPresent() })));
 
   server.registerTool('claim_resource', {
     title: 'Claim resource',
@@ -164,6 +181,8 @@ export function createServer({ agent, dataDir, artifactRoot }) {
   }, wrap(async () => ({
     me: agent,
     call_depth: depth(),
+    project: projectInfo(),
+    peers_present: peersPresent().filter((p) => p.live).map(({ agent, pid, listening }) => ({ agent, pid, listening })),
     peers: Object.fromEntries(availablePeers(agent).map((p) => [p, { tool: `ask_${p}`, strengths: ADAPTERS[p].strengths }])),
   })));
 
@@ -172,7 +191,7 @@ export function createServer({ agent, dataDir, artifactRoot }) {
     description: 'Overview: who you are, channels with agents/last messages/cursors, locks, decisions.',
     inputSchema: {},
     annotations: { readOnlyHint: true },
-  }, wrap(() => store.state()));
+  }, wrap(async () => ({ project: projectInfo(), peers_present: peersPresent(), ...(await store.state()) })));
 
   server.registerResource('channel-transcript', new ResourceTemplate('party://channels/{name}', {
     list: async () => ({
@@ -196,13 +215,18 @@ async function main() {
     console.error('mcp-party: set PARTY_AGENT to this agent\'s name (e.g. claude, gemini)');
     process.exit(2);
   }
+  const project = resolveProject(process.cwd());
+  const presence = startPresence({ dataDir: project.dataDir, agent });
   const { server } = createServer({
     agent,
-    dataDir: process.env.PARTY_DATA_DIR || '.party',
-    artifactRoot: process.env.PARTY_ARTIFACT_ROOT,
+    dataDir: project.dataDir,
+    // explicit PARTY_DATA_DIR keeps the v0.2 rule (paths relative to the data dir's parent)
+    artifactRoot: process.env.PARTY_ARTIFACT_ROOT || (project.scoped ? project.root : undefined),
+    project,
+    presence,
   });
   await server.connect(new StdioServerTransport());
-  console.error(`mcp-party: ready as ${agent}`);
+  console.error(`mcp-party: ready as ${agent} in ${project.root} (data: ${project.dataDir})`);
 }
 
 import { fileURLToPath } from 'node:url';
