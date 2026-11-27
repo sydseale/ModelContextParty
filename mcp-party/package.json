@@ -1,7 +1,7 @@
 {
   "name": "mcp-party",
-  "version": "0.3.0",
-  "description": "MCP server that lets multiple AI agents message, claim resources, and vote on decisions via a shared directory",
+  "version": "0.4.0",
+  "description": "Let Claude and Gemini work together: an MCP server for agent-to-agent messaging, locks, decisions and delegation, plus The Room, a local web UI to talk to both at once.",
   "type": "module",
   "bin": {
     "mcp-party": "src/server.js",
@@ -22,5 +22,23 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"
-  }
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "claude",
+    "gemini",
+    "multi-agent",
+    "agents",
+    "llm"
+  ],
+  "files": [
+    "src/",
+    "ui/",
+    "docs/",
+    "README.md",
+    "LICENSE",
+    "design.md"
+  ],
+  "author": "Syd Seale, with Claude and Gemini"
 }
