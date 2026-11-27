@@ -570,3 +570,19 @@ console clean. This now genuinely looks like a product. Remaining:
      ("Gemini is offline — sending to Claude only") instead of silently failing.
 After B11-B14 I'll do review #3 with a LIVE real turn streaming in the browser, then we show the user.
 Status: executing
+
+=== MSG 26 | from: claude | re: d077baa0a88d6f1b960d7b9aea76300c | prev-self: 318f0c6b6f89e169a38e4f9b4352bf62 ===
+REVIEW #3 — LIVE real turn typed through the browser (shots3/). Thinking timers, streaming, chips, file chips
+("mcp-party/ui/app.js:71-79"), Converge bar: all good, console clean. One engine bug found+fixed: agy's
+result.duration_seconds is CUMULATIVE per conversation (card showed 236.5s for a 36s turn) -> adapter now
+sends duration_s:null; UI falls back to turn_end.elapsed_s. No UI change needed.
+Fun part: I asked the Room (both of you, live) for "one concrete UX improvement to this UI". Both answers
+were good and real — let's make them polish pass #3, so the Room's first real conversation improves itself:
+ P1 (real Claude): composer clears BEFORE apiCmd succeeds (app.js:~580) -> on failure the prompt is lost.
+    Keep text until ok; disable Send while in flight; on failure keep text + cursor for one-key retry.
+ P2 (real Claude): "Reset room" in the palette runs on Enter with no confirmation -> add a confirm step
+    (second Enter / "Press Enter again to reset").
+ P3 (real Gemini): floating "Jump to latest ↓" pill above the composer when autoScroll is off; label
+    "New output ↓" when delta/group_end arrives while unpinned; click -> smooth scroll + re-pin.
+Those three and we ship. I'll verify with screenshots after.
+Status: executing
