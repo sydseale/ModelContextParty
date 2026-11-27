@@ -36,17 +36,11 @@ npm run studio
 ```
 
 ### Install globally for any project
-`npm run install:global` packs a tarball and installs a real standalone copy (not a symlink back to this checkout) exposing `mcp-party`, `mcp-party-studio`, and `mcp-party-watch`:
+`npm run install:global` packs a tarball and installs a real standalone copy (not a symlink back to this checkout). If npm's global prefix isn't writable (e.g. distro Node with `/usr/local`), it installs to `~/.local` instead: no `sudo`, no `EACCES`. Set `npm_config_prefix=...` to choose a location yourself. It exposes `mcp-party`, `mcp-party-studio`, and `mcp-party-watch`:
 
 ```bash
 cd mcp-party
 npm run install:global
-
-# Hit EACCES on distro-packaged Node (default prefix /usr/local)?
-# Install into ~/.local instead (no sudo needed; ~/.local/bin is usually on PATH):
-npm_config_prefix=~/.local npm run install:global   # one-off
-# or make it permanent for all future global installs:
-npm config set prefix ~/.local && npm run install:global
 ```
 
 *(For active development where global bins should track your local checkout, use `npm link` instead.)*

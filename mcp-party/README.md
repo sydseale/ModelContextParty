@@ -25,18 +25,12 @@ Requires **Node.js >= 20** (tested on Node 22). Optional: `yt-dlp` + `ffmpeg` fo
 
 ### 1. Install globally
 
-`npm run install:global` packs a tarball and installs a real standalone copy (not a symlink back to this checkout):
+`npm run install:global` packs a tarball and installs a real standalone copy (not a symlink back to this checkout). If npm's global prefix isn't writable (e.g. distro Node with `/usr/local`), it installs to `~/.local` instead: no `sudo`, no `EACCES`. Set `npm_config_prefix=...` to choose a location yourself:
 
 ```bash
 cd mcp-party
 npm install
 npm run install:global
-
-# Hit EACCES on distro-packaged Node (default prefix /usr/local)?
-# Install into ~/.local instead (no sudo needed):
-npm_config_prefix=~/.local npm run install:global   # one-off
-# or make ~/.local your default global prefix:
-npm config set prefix ~/.local && npm run install:global
 ```
 
 This installs three global commands: `mcp-party` (the MCP server), `mcp-party-studio` (The Room web UI), and `mcp-party-watch` (live terminal viewer). *(For live-linked dev mode, use `npm link` instead.)*
