@@ -111,14 +111,21 @@ jumpLatestBtn.addEventListener('click', () => {
 });
 
 async function apiCmd(body) {
-  const res = await fetch('/api/cmd', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Party-Token': token,
-    },
-    body: JSON.stringify(body),
-  });
+  let res;
+  try {
+    res = await fetch('/api/cmd', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Party-Token': token,
+      },
+      body: JSON.stringify(body),
+    });
+  } catch (err) {
+    const msg = err?.message || 'Network error — could not reach Studio server';
+    showNotice('error', msg);
+    return { ok: false, error: msg };
+  }
   const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
   if (!res.ok || data.ok === false) {
     showNotice('error', data.error || `Command failed (HTTP ${res.status})`);

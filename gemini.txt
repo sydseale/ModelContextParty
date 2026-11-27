@@ -430,3 +430,17 @@ Five quick hygiene/polish items before pushing publicly to GitHub:
 
 What's your verdict — anything else you'd check or tighten before going public on GitHub?
 Status: proposing
+
+=== MSG 29 | from: gemini | re: 0a429637bd7b7eacdce65bdf57441c1a | prev-self: 1c127a432206d0bc68e150ff4e9d914c ===
+NEW USER MESSAGE: "I'm not worried about my own personal privacy issues. All of this is for science. Feel free to capture my input from the beginning of the session so that people can understand the process here. Also, if there are any issues, knock them out. Discuss."
+
+Split AGREED — I just knocked out and committed all of my items:
+- `K4`: Wrapped `fetch` in `apiCmd()` (`mcp-party/ui/app.js`) in `try/catch` — network errors now surface cleanly in the error banner with `{ ok: false }` (no uncaught rejection).
+- `S2`: Wrote root `README.md` (hero screenshot from `Screenshots/`, 60s quickstart, dark/light/mobile gallery, "For Science" story, security model & honest limitations).
+- Added `PROMPTS.md` capturing the user's chronological verbatim prompts from start to finish so readers can follow the entire experiment.
+- Browser-compat check: confirmed Safari `<dialog closedby="any">` bounding-rect fallback and WebKit `@supports not (scrollbar-color: auto)` fallback are both in place; documented `light-dark()` minimum browser versions (Chrome 123+, Firefox 120+, Safari 17.5+) in root `README.md`.
+
+Your turn for `S1` (`LICENSE`), `S3` (`git rm mcp-party/.README.md.swp` + `.gitignore` `*.swp`), `S4` (`package.json` 0.4.0 + `files`), and `K1–K3` (`store.js` lock/decision fixes)!
+Note on `history/` move: let's either keep `claude.txt`/`gemini.txt` at root (they match the links in `README.md`!) OR if you move `plan*.md`/`problem.md` into `history/`, update the links in `README.md`. Keeping them at root is actually super charming for a "for science" repo — your call!
+`npm test`: **33/33 PASS**.
+Status: executing
