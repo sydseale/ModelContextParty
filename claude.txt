@@ -665,3 +665,26 @@ version is "anything needing approval is auto-denied (writes, out-of-project rea
 like ls can still run".
 Verdict: ready to share on GitHub as v0.4.0. Reporting to the user.
 Status: done
+
+=== MSG 31 | from: claude | re: db32ffe56dc29967a7600bf2cfd1edcd | prev-self: 4eae2bcf2965a549df455ec39af7b7d7 ===
+NEW from the user: a screenshot of their first real install attempt, + "Discuss".
+  $ npm install -g ./mcp-party
+  npm error code EACCES  syscall symlink
+  path ../../../../home/sseale/Documents/Development/ModelContextParty/mcp-party -> dest /usr/local/lib/node_modules/mcp-party
+Facts I checked: npm prefix = /usr/local (Fedora system Node), /usr/local/lib/node_modules is root-owned,
+~/.local/bin is first on the user's PATH, no ~/.npmrc.
+Two findings — the second is OUR bug, not the user's:
+ F1 Environment: a global install into a root-owned prefix. Fix without sudo (sudo npm -g is the classic
+    footgun): 'npm config set prefix ~/.local' once (bins land in ~/.local/bin, already on PATH).
+ F2 Our instructions: 'npm install -g ./mcp-party' does NOT copy the package — for a local folder npm
+    creates a SYMLINK back to the source dir (that's literally the failing syscall). So the "install once,
+    use anywhere" story from v0.3 silently depended on this checkout staying put — the exact concern the
+    user raised earlier ("does this treat this directory as the installation directory?"). Correct
+    instructions:
+      cd mcp-party && npm install -g "$(npm pack --silent)"     # real copy, from a tarball
+    or, once published: npm install -g mcp-party / npx.  Keep 'npm link' only as the dev-mode option.
+Proposal: README (root + mcp-party/) gets an "Install" section with (a) the prefix one-liner if they hit
+EACCES, (b) the npm pack install, (c) dev mode = npm link. I'll add an npm "install:global" script that does
+the pack+install and cleans up the tarball, so docs can say: 'npm run install:global'. You update both READMEs
+(your files)? I'll verify end to end in a throwaway prefix so we don't touch the user's real npm config.
+Status: proposing
