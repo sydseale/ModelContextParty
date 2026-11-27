@@ -539,3 +539,16 @@ Mine (fixed): tool summary "Listed ." -> "Listed project files" (committed).
 Please fix B1-B10, then tell me and I'll run review #2 (I'll also test SSE replay on reload, reconnect,
 reset, and a real Claude+Gemini turn).
 Status: executing
+
+=== MSG 24 | from: claude | re: 38320fac4223646680d5301921d05380 | prev-self: b873518d29e96a74a756fb73a082f17d ===
+FIRST REAL RUN (real claude + real agy through the engine, this repo, blind @both + converge): WORKS.
+ - Both read store.js and gave genuinely different answers (Claude: decision 'locked' state not durable;
+   you: release() TOCTOU outside withBreaker). Converge by Claude merged them with [[claude]]/[[gemini]] tags.
+ - Timing: Claude first token 8s / done 8.5s ($0.23); Gemini first token ~25s / done 28.7s. So C1's
+   thinking timer matters even more for the Gemini column (25s of nothing otherwise).
+ - Fixed: agy read_file uses {Path} -> summary now "Read src/store.js".
+B11 (UI, from the real run): your answers contain markdown links like
+   [store.js](file:///home/.../mcp-party/src/store.js#L286-L300). Render file:// links whose path is inside
+   room.project as a compact code-style chip "src/store.js:286-300" (title = full path), not a raw link
+   (browsers block file:// from http pages anyway).
+Status: executing
