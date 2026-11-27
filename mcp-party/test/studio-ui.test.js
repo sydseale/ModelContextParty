@@ -46,6 +46,16 @@ describe('ui/markdown.js safe renderer & attribution dots', () => {
       'Use stdio and JSONL together.'
     );
   });
+
+  it('renders file:// links inside projectRoot as compact relative file chips', () => {
+    const html = renderMarkdown(
+      'See [store.js](file:///home/u/repo/mcp-party/src/store.js#L286-L300).',
+      { projectRoot: '/home/u/repo' }
+    );
+    assert.ok(!html.includes('href="file://'), 'must not emit broken file:// href');
+    assert.ok(html.includes('class="file-chip"'));
+    assert.ok(html.includes('>mcp-party/src/store.js:286-300<'));
+  });
 });
 
 describe('Studio HTTP + SSE + UI integration (--fake mode)', () => {

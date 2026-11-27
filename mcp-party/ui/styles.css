@@ -841,6 +841,25 @@ body {
   border-radius: 4px;
 }
 
+.file-chip {
+  appearance: none;
+  display: inline;
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  color: var(--text);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 0.35em;
+  cursor: pointer;
+  vertical-align: baseline;
+}
+
+.file-chip:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+}
+
 .code-block {
   margin: 10px 0;
   border-radius: var(--r-md);

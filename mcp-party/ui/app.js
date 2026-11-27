@@ -30,6 +30,7 @@ const paletteList = document.getElementById('paletteList');
 // ---------- State ----------
 const state = {
   target: 'both', // 'both' | 'claude' | 'gemini'
+  projectRoot: '',
   seats: new Map(),
   usage: {},
   groups: new Map(), // turn_group -> { el, gridEl, mode, sourceGroup, turns: Map, convergeBarEl }
@@ -292,7 +293,7 @@ function renderTurnProse(turn) {
     clearInterval(turn.timerId);
   }
   turn.proseEl.hidden = false;
-  turn.proseEl.innerHTML = renderMarkdown(turn.text);
+  turn.proseEl.innerHTML = renderMarkdown(turn.text, { projectRoot: state.projectRoot });
   scrollToBottomIfPinned();
 }
 
@@ -500,8 +501,18 @@ function handleEvent(ev) {
   }
 }
 
-// Delegated copy handlers (code blocks + turn footer copy)
+// Delegated copy handlers (code blocks, file chips, turn footer copy)
 stageInner.addEventListener('click', (e) => {
+  const fileChip = e.target.closest('[data-copy-text]');
+  if (fileChip) {
+    const val = fileChip.dataset.copyText;
+    navigator.clipboard?.writeText(val).then(() => {
+      const prev = fileChip.textContent;
+      fileChip.textContent = 'Copied';
+      setTimeout(() => { fileChip.textContent = prev; }, 1000);
+    });
+    return;
+  }
   const codeBtn = e.target.closest('[data-copy]');
   if (codeBtn) {
     const code = codeBtn.closest('.code-block')?.querySelector('pre code')?.textContent ?? '';
@@ -736,6 +747,7 @@ async function boot() {
     const res = await fetch(`/api/state?t=${encodeURIComponent(token)}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const snap = await res.json();
+    if (snap.room?.project) state.projectRoot = snap.room.project;
     if (snap.room?.name) {
       projectNameEl.textContent = snap.room.name;
       document.title = `${snap.room.name} — The Room`;

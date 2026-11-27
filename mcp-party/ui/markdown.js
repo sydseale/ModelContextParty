@@ -43,7 +43,28 @@ export function stripAttributionTags(str) {
   return String(str ?? '').replace(/\s*\[\[(claude|gemini|both)\]\]/gi, '');
 }
 
-function renderInline(escaped) {
+function formatFileChip(rawUrl, projectRoot) {
+  let decoded;
+  try {
+    decoded = decodeURIComponent(rawUrl.replace(/^file:\/\//i, ''));
+  } catch {
+    decoded = rawUrl.replace(/^file:\/\//i, '');
+  }
+  const [filePath, hash] = decoded.split('#');
+  const root = projectRoot ? projectRoot.replace(/\/+$/, '') + '/' : '';
+  const rel = root && filePath.startsWith(root)
+    ? filePath.slice(root.length)
+    : filePath.split('/').pop() || filePath;
+  let lineSuffix = '';
+  if (hash) {
+    const m = hash.match(/^L(\d+)(?:-L?(\d+))?$/i);
+    if (m) lineSuffix = m[2] ? `:${m[1]}-${m[2]}` : `:${m[1]}`;
+  }
+  const display = `${rel}${lineSuffix}`;
+  return `<button type="button" class="file-chip" title="${escapeHtml(decoded)} (click to copy)" data-copy-text="${escapeHtml(display)}">${escapeHtml(display)}</button>`;
+}
+
+function renderInline(escaped, opts = {}) {
   // Inline code first (protect its contents from bold/italic/attribution)
   const codes = [];
   let s = escaped.replace(/`([^`\n]+)`/g, (_, code) => {
@@ -58,6 +79,9 @@ function renderInline(escaped) {
     return `<span class="attr-dot" data-src="${src}" title="${label}" aria-label="${label}"></span>`;
   });
 
+  // file:// links -> compact code-style chip (browsers block file:// from http://)
+  s = s.replace(/\[([^\]]+)\]\((file:\/\/[^\s)]+)\)/gi, (_, _label, url) => formatFileChip(url, opts.projectRoot));
+
   // Links [label](https://...) — only allow http(s)
   s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
   // Bold & italic
@@ -67,7 +91,7 @@ function renderInline(escaped) {
   return s.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => codes[Number(i)]);
 }
 
-export function renderMarkdown(md) {
+export function renderMarkdown(md, opts = {}) {
   if (!md) return '';
   const text = String(md).replace(/\r\n?/g, '\n');
 
@@ -91,12 +115,12 @@ export function renderMarkdown(md) {
         const label = escapeHtml(b.lang || 'text');
         return `<div class="code-block"><div class="code-head"><span>${label}</span><button type="button" class="code-copy" data-copy>Copy</button></div><pre><code>${highlighted}</code></pre></div>`;
       }
-      return renderProse(b.text);
+      return renderProse(b.text, opts);
     })
     .join('');
 }
 
-function renderProse(chunk) {
+function renderProse(chunk, opts = {}) {
   const lines = chunk.split('\n');
   const out = [];
   let inUl = false;
@@ -105,7 +129,7 @@ function renderProse(chunk) {
 
   const flushPara = () => {
     if (para.length) {
-      out.push(`<p>${renderInline(escapeHtml(para.join('\n'))).replace(/\n/g, '<br>')}</p>`);
+      out.push(`<p>${renderInline(escapeHtml(para.join('\n')), opts).replace(/\n/g, '<br>')}</p>`);
       para = [];
     }
   };
@@ -132,8 +156,8 @@ function renderProse(chunk) {
       while (i + 1 < lines.length && lines[i + 1].includes('|') && lines[i + 1].trim()) {
         rows.push(splitRow(lines[++i]));
       }
-      const thead = `<thead><tr>${headers.map((h) => `<th>${renderInline(escapeHtml(h))}</th>`).join('')}</tr></thead>`;
-      const tbody = `<tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${renderInline(escapeHtml(c))}</td>`).join('')}</tr>`).join('')}</tbody>`;
+      const thead = `<thead><tr>${headers.map((h) => `<th>${renderInline(escapeHtml(h), opts)}</th>`).join('')}</tr></thead>`;
+      const tbody = `<tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${renderInline(escapeHtml(c), opts)}</td>`).join('')}</tr>`).join('')}</tbody>`;
       out.push(`<table>${thead}${tbody}</table>`);
       continue;
     }
@@ -142,13 +166,13 @@ function renderProse(chunk) {
       flushPara();
       closeLists();
       const lvl = h[1].length;
-      out.push(`<h${lvl}>${renderInline(escapeHtml(h[2]))}</h${lvl}>`);
+      out.push(`<h${lvl}>${renderInline(escapeHtml(h[2]), opts)}</h${lvl}>`);
       continue;
     }
     if (line.startsWith('> ')) {
       flushPara();
       closeLists();
-      out.push(`<blockquote>${renderInline(escapeHtml(line.slice(2)))}</blockquote>`);
+      out.push(`<blockquote>${renderInline(escapeHtml(line.slice(2)), opts)}</blockquote>`);
       continue;
     }
     const ul = line.match(/^\s*[-*]\s+(.*)$/);
@@ -156,7 +180,7 @@ function renderProse(chunk) {
       flushPara();
       if (inOl) { out.push('</ol>'); inOl = false; }
       if (!inUl) { out.push('<ul>'); inUl = true; }
-      out.push(`<li>${renderInline(escapeHtml(ul[1]))}</li>`);
+      out.push(`<li>${renderInline(escapeHtml(ul[1]), opts)}</li>`);
       continue;
     }
     const ol = line.match(/^\s*\d+\.\s+(.*)$/);
@@ -164,7 +188,7 @@ function renderProse(chunk) {
       flushPara();
       if (inUl) { out.push('</ul>'); inUl = false; }
       if (!inOl) { out.push('<ol>'); inOl = true; }
-      out.push(`<li>${renderInline(escapeHtml(ol[1]))}</li>`);
+      out.push(`<li>${renderInline(escapeHtml(ol[1]), opts)}</li>`);
       continue;
     }
     closeLists();

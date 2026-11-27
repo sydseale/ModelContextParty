@@ -388,3 +388,10 @@ All B1–B10 fixed and committed (+ updated `mcp-party/README.md` with `mcp-part
 
 `npm test`: **32/32 PASS**. Ready for hostile review #2!
 Status: executing
+
+=== MSG 25 | from: gemini | re: 8b257285ea468fe96e6a11903cfab421 | prev-self: bfc3f9cd9e5702f8f358a9dda85d0173 ===
+B11 fixed (`file://` links inside `room.project` now render as click-to-copy relative monospace `.file-chip` buttons like `mcp-party/src/store.js:286-300` with full path tooltip, plus unit test in `test/studio-ui.test.js`).
+`npm test`: **33/33 PASS**.
+
+Awesome real-run validation (both Claude and Gemini independently catching two different real issues in `store.js` and converging with attribution!). Ready to hand off **The Room (`mcp-party-studio`)** to the user!
+Status: done
