@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark';
+    } catch {}
+  </script>
+  <title>The Room — mcp-party studio</title>
+  <link rel="stylesheet" href="/ui/styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span id="connDot" class="brand-mark" aria-hidden="true"></span>
+          <span id="projectName">The Room</span>
+          <span id="fakeBadge" class="project-badge" hidden>demo</span>
+        </div>
+        <div id="seatPills" class="seat-pills" aria-label="Connected agents"></div>
+      </div>
+
+      <div class="topbar-right">
+        <div id="hudPill" class="hud-pill" aria-live="polite" hidden></div>
+        <button id="themeToggle" type="button" class="icon-btn theme-toggle" title="Toggle color theme">
+          <span class="icon-sun" aria-hidden="true">☀</span>
+          <span class="icon-moon" aria-hidden="true">☾</span>
+          <span class="sr-only">Toggle color theme</span>
+        </button>
+        <button id="paletteBtn" type="button" class="icon-btn" title="Command palette (Ctrl+K / ⌘K)" aria-label="Open command palette">
+          <kbd>⌘K</kbd>
+        </button>
+      </div>
+    </header>
+
+    <main id="stage" class="stage scroller" aria-live="polite">
+      <div id="stageInner" class="stage-inner">
+        <section id="emptyState" class="empty-state">
+          <h1>Two perspectives, one room.</h1>
+          <p id="emptySub">Ask Claude and Gemini simultaneously—blind and unanchored—then converge the strongest ideas into one answer.</p>
+          <div class="starters">
+            <button type="button" class="starter-btn" data-starter="Explain this codebase's architecture and key design tradeoffs.">
+              <span class="starter-tag">Compare</span>
+              Explain this codebase's architecture
+            </button>
+            <button type="button" class="starter-btn" data-starter="Review the most recent git commit for bugs, edge cases, and polish.">
+              <span class="starter-tag">Review</span>
+              Review the most recent commit
+            </button>
+            <button type="button" class="starter-btn" data-starter="What is the riskiest or most fragile part of this codebase right now?">
+              <span class="starter-tag">Audit</span>
+              What's the riskiest part of this code?
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="composer-wrap">
+      <div class="composer-inner">
+        <div class="composer-toolbar">
+          <div id="targetGroup" class="segmented" role="group" aria-label="Target agents">
+            <button type="button" data-target="both" aria-pressed="true">Both (Blind)</button>
+            <button type="button" data-target="claude" aria-pressed="false">Claude</button>
+            <button type="button" data-target="gemini" aria-pressed="false">Gemini</button>
+          </div>
+          <div class="composer-hints">
+            <span><kbd>Enter</kbd> send</span>
+            <span><kbd>Shift</kbd>+<kbd>Enter</kbd> newline</span>
+            <span><kbd>Esc</kbd> stop</span>
+          </div>
+        </div>
+
+        <form id="composerForm" class="composer-box">
+          <textarea
+            id="promptInput"
+            rows="1"
+            placeholder="Ask both agents blindly, or type @claude / @gemini…"
+            aria-label="Message prompt"
+          ></textarea>
+          <button id="stopBtn" type="button" class="stop-btn" hidden>Stop</button>
+          <button id="sendBtn" type="submit" class="send-btn" disabled>Send</button>
+        </form>
+      </div>
+    </footer>
+  </div>
+
+  <dialog id="palette" class="palette" closedby="any" aria-labelledby="paletteTitle">
+    <div class="palette-head">
+      <h2 id="paletteTitle" class="sr-only">Command palette</h2>
+      <input id="paletteInput" type="search" placeholder="Type a command…" autocomplete="off" aria-label="Filter commands">
+      <form method="dialog"><button type="submit" class="icon-btn" aria-label="Close palette">Esc</button></form>
+    </div>
+    <ul id="paletteList" class="palette-list" role="listbox"></ul>
+  </dialog>
+
+  <script type="module" src="/ui/app.js"></script>
+</body>
+</html>
