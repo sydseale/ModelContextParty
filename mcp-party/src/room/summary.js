@@ -28,7 +28,10 @@ export function toolSummary(name = 'tool', input = {}, root = '') {
   if (/^(bash|run_command|shell)$/i.test(n) && cmd) return `Ran ${clip(cmd.trim().split('\n')[0], 50)}`;
   if (/^(grep|grep_search|search)$/i.test(n) && pattern) return `Searched “${clip(pattern, 40)}”`;
   if (/^(glob|find_by_name)$/i.test(n) && pattern) return `Found files ${clip(pattern, 40)}`;
-  if (/^(ls|list_dir)$/i.test(n)) return `Listed ${clip(rel(dir || file || '.'))}`;
+  if (/^(ls|list_dir)$/i.test(n)) {
+    const d = rel(dir || file || '.');
+    return !d || d === '.' || d === root || d === '' ? 'Listed project files' : `Listed ${clip(d)}`;
+  }
   if (/^(websearch|search_web|google_search)$/i.test(n) && pattern) return `Searched the web for “${clip(pattern, 40)}”`;
   if (/^(webfetch|read_url_content|fetch)$/i.test(n) && url) {
     try { return `Fetched ${new URL(url).host}`; } catch { return `Fetched ${clip(url)}`; }
