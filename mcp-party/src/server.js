@@ -7,10 +7,12 @@ import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mc
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { Store } from './store.js';
+import { ADAPTERS, askPeer, availablePeers, depth } from './peers.js';
+import { watchVideo } from './video.js';
 
 export function createServer({ agent, dataDir, artifactRoot }) {
   const store = new Store({ agent, dataDir, artifactRoot });
-  const server = new McpServer({ name: 'mcp-party', version: '0.1.0' });
+  const server = new McpServer({ name: 'mcp-party', version: '0.2.0' });
 
   const ok = (obj) => ({ content: [{ type: 'text', text: JSON.stringify(obj, null, 2) }] });
   const wrap = (fn) => async (args, extra) => {
@@ -108,6 +110,62 @@ export function createServer({ agent, dataDir, artifactRoot }) {
       `VOTE ${vote} on ${id} → state: ${d.state}${note ? `\n\n${note}` : ''}`);
     return d;
   }));
+
+  // ---------- delegation: use a peer's strengths via its headless CLI ----------
+  const clip = (s, n = 4000) => (s && s.length > n ? `${s.slice(0, n)}\n…[${s.length - n} more chars]` : s);
+  const audit = async (channel, peer, kind, text) => announce(channel ?? 'main', kind, `[${agent} → ${peer}] ${clip(text)}`);
+
+  for (const peer of availablePeers(agent)) {
+    server.registerTool(`ask_${peer}`, {
+      title: `Ask ${peer}`,
+      description: `Delegate a task to ${peer} by running its CLI headless; returns its answer. ${peer} is strong at: ${ADAPTERS[peer].strengths.join('; ')}. `
+        + 'Pass conversation_id from a previous answer to continue that conversation. Takes ~20-120s. The exchange is logged to the party channel.',
+      inputSchema: {
+        prompt: z.string().min(1).describe(`Self-contained instructions for ${peer} (it does not see your conversation)`),
+        conversation_id: z.string().optional(),
+        timeout_s: z.number().int().min(10).max(3600).optional().describe('Default 300'),
+        channel,
+      },
+    }, wrap(async ({ prompt, conversation_id, timeout_s, channel }, extra) => {
+      await audit(channel, peer, 'delegated', prompt);
+      const r = await askPeer({ peer, prompt, conversation_id, timeout_s, signal: extra?.signal });
+      await audit(channel, peer, r.ok ? 'reply' : 'error', r.ok ? r.response : r.error ?? 'failed');
+      if (!r.ok) throw new Error(JSON.stringify(r, null, 2));
+      return r;
+    }));
+  }
+
+  {
+    server.registerTool('watch_video', {
+      title: 'Watch video (via Gemini)',
+      description: 'Have Gemini actually watch a YouTube (or any yt-dlp supported) video/audio URL and answer a question about it — '
+        + 'summary, transcript, visual details. Downloads a low-res copy with yt-dlp, passes the file to headless Gemini, then deletes it. Takes ~20s-3min.',
+      inputSchema: {
+        url: z.string().url(),
+        question: z.string().optional().describe('What to extract; default is a bullet summary with quotes and facts'),
+        mode: z.enum(['video', 'audio']).optional().describe('audio = smaller/faster, for talks and podcasts (default video)'),
+        timeout_s: z.number().int().min(30).max(3600).optional().describe('Gemini time limit, default 600'),
+        channel,
+      },
+    }, wrap(async ({ url, question, mode, timeout_s, channel }, extra) => {
+      await audit(channel, 'gemini', 'delegated', `watch_video ${url}${question ? `: ${question}` : ''}`);
+      const r = await watchVideo({ url, question, mode, timeout_s, signal: extra?.signal });
+      await audit(channel, 'gemini', r.ok ? 'reply' : 'error', r.ok ? r.response : r.error ?? 'failed');
+      if (!r.ok) throw new Error(JSON.stringify(r, null, 2));
+      return r;
+    }));
+  }
+
+  server.registerTool('list_capabilities', {
+    title: 'List peer capabilities',
+    description: 'Which peers you can delegate to (ask_<peer>, watch_video) and what each is good at.',
+    inputSchema: {},
+    annotations: { readOnlyHint: true },
+  }, wrap(async () => ({
+    me: agent,
+    call_depth: depth(),
+    peers: Object.fromEntries(availablePeers(agent).map((p) => [p, { tool: `ask_${p}`, strengths: ADAPTERS[p].strengths }])),
+  })));
 
   server.registerTool('get_party_state', {
     title: 'Party state',
