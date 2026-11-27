@@ -1,0 +1,21 @@
+{
+  "name": "mcp-party",
+  "version": "0.1.0",
+  "description": "MCP server that lets multiple AI agents message, claim resources, and vote on decisions via a shared directory",
+  "type": "module",
+  "bin": {
+    "mcp-party": "src/server.js"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}

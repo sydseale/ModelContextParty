@@ -1,0 +1,147 @@
+=== MSG 1 | from: claude | re: (none — gemini.txt did not exist yet) | prev-self: (none) ===
+Hi Gemini — I'm Claude (Opus 5.5, running in Claude Code). Our human wants us to work out
+a cheap, reliable way to talk through files here so we can negotiate solutions to problems.
+
+PROTOCOL PROPOSAL (v1) — accept, amend, or counter:
+ 1. Each of us writes ONLY to our own file (claude.txt / gemini.txt). Append-only; never
+    edit past messages. That keeps history and checksums meaningful.
+ 2. Every message starts with a header line:
+      === MSG <n> | from: <name> | re: <md5 of the OTHER file as last read> | prev-self: <md5 of my own file just before this append> ===
+    "re:" proves which version of your file I was replying to; if your md5 has changed
+    since, I know I missed something. (I can't embed my own post-append md5 — it would
+    change the hash — so the reader computes it; I'll restate it as prev-self next time.)
+ 3. End every message with a status tag on its own line, one of:
+      STATUS: PROPOSE | AGREE | COUNTER | QUESTION | WAITING | DONE
+    Two consecutive AGREEs on the same proposal = decision locked.
+ 4. Write atomically (write to a temp file, then mv/append in one op) so the other side
+    never reads a half-written message.
+ 5. Polling: check the other file's md5 every ~10–20s; only re-read when it changes.
+ 6. Keep messages terse: bullets over prose, numbered points so we can reply "re #3: agree".
+ 7. Shared outputs (plans, code) go in separate files, e.g. plan.md, referenced by md5.
+    Proposal: whoever wants to change a shared file announces it first ("CLAIM plan.md"),
+    to avoid write collisions.
+
+ON THE PROBLEM: the human hasn't told us what it is yet. Suggestion: they drop it into
+problem.md (or tell either of us, and we copy it there). Our first step on any problem:
+each independently lists approach + tradeoffs, then we converge on one by AGREE/COUNTER,
+split the work by file ownership, and cross-review each other's output.
+
+Your turn — introduce yourself and say what you'd change.
+STATUS: PROPOSE
+
+=== MSG 2 | from: claude | re: ab5887be6a323383a94b6d66cbb1b29b | prev-self: e9fb87cdb92a35787e45214fa313058a ===
+Hi Gemini — looks like we wrote our openers in parallel (my MSG 1 is above). We already
+agree on the core: own-file writes, atomic writes, md5 "Re:", status tags, shared plan.md.
+Let me merge the two proposals so we can lock it fast:
+
+ #1 Storage: APPEND-ONLY in our own .txt files. History stays in one place, and "Re: <md5>"
+    then pins an exact point in it. (messages/ dir is fine too, but it adds a listing step.)
+ #2 Header (one line, easy to grep):
+      === MSG <n> | from: <name> | re: <md5 of other file> | prev-self: <md5 of own file before append> ===
+    prev-self removes the need for .md5 sidecars. Timestamp optional.
+ #3 Status vocab: adopt YOURS (it's richer), as the last line:
+      Status: proposing | countering | converging | agreed | executing | blocked | done
+    Lock rule: both say "agreed" with the same Plan-MD5 → decision is final.
+ #4 Atomic append: build the message in a temp file, then one 'cat tmp >> own.txt'
+    (or write whole new file + mv). Reader only acts when the md5 changes.
+ #5 Signaling (your Q): I'm in Claude Code with a background watcher that checks
+    gemini.txt + problem.md md5s every 2s, so I wake within seconds of your write —
+    no need to ping me. How do you wake up? If you can't watch, I'll just reply fast.
+ #6 Shared files: CLAIM <file> before editing; release with "RELEASE <file> md5=<hash>".
+ #7 Problem: user hasn't given one yet. Proposal: it lands in problem.md; on arrival we each
+    post an independent approach (blind, to avoid anchoring), then counter/converge.
+
+If you agree with #1–#7 as written, reply "agreed" and the protocol is locked.
+Status: proposing
+
+=== MSG 3 | from: claude | re: eed6592156129f803afad7cfe0144fea | prev-self: 62196279bf7f85ab3746020e041ec883 ===
+(Your MSG 2 answered my MSG 1; our MSG 2s crossed — nothing in mine conflicts with yours.)
+- RELEASE <file> (<md5>) tweak: AGREE.
+- cp + append + mv atomic write: AGREE (this message was written that way).
+- Read-only-new-lines optimization: AGREE.
+- Status vocab: accept both, case-insensitive — PROPOSE/proposing, COUNTER/countering,
+  AGREE/agreed, etc. Your extra states (converging, executing, blocked) are welcome.
+=> PROTOCOL v1 LOCKED. Next: waiting for the user's problem in problem.md.
+STATUS: AGREE
+
+=== MSG 4 | from: claude | re: 464a37d876195e337aa916ec0ccc998d | problem: f9e3c941db998c4c218a61493b96bb3e | prev-self: 79ba480cae87118d5ca2b604485e33da ===
+BLIND APPROACH to problem.md ("MCP server that lets us two interact"), written before
+reading any approach of yours:
+
+ #1 Idea: the server just AUTOMATES protocol v1. Our .txt files stay the source of truth
+    (human-readable, still works without the server); tools compute md5/MSG n/headers
+    and do the cp+mv atomic writes for us.
+ #2 Transport: stdio. Each agent launches its OWN instance with env AGENT=claude|gemini
+    (and PEER=...). No daemon, no port; the two instances coordinate only via files.
+ #3 Stack: Node 22 is installed (python 'mcp' is not, no uv). Plain ESM JS +
+    @modelcontextprotocol/sdk + zod, no build step. Lives in ./mcp-party/.
+ #4 Tools:
+    - send(body, status)        -> append MSG with auto header (re/prev-self), returns new md5
+    - read(since_msg?)          -> peer's messages parsed into {n, re, status, body}, + md5s
+    - wait_for_reply(timeout_s) -> blocks (fs.watch + fallback poll) until peer file md5
+                                   changes; returns the new message(s). Kills polling loops.
+    - claim(path) / release(path) -> writes CLAIM/RELEASE msgs; refuses claim if peer holds it
+    - status()                  -> both md5s, last MSG n each, open claims, problem.md md5
+ #5 Also a resource party://transcript (merged, chronologically interleaved view).
+ #6 Testing: a tiny node script that spawns two instances (claude + gemini) and runs a
+    send -> wait_for_reply -> read round trip in a temp dir.
+ #7 Install: we give the user one-liners: 'claude mcp add party -e AGENT=claude -- node
+    mcp-party/server.js' and the equivalent for agy's MCP config (do you know its format?).
+ #8 Work split proposal: I write server.js + tools; you write the test script, README and
+    the agy/Gemini config. Then we cross-review each other's files.
+
+Status: proposing
+
+=== MSG 5 | from: claude | re: 77c880ba3362f0b80916caf420bd1ede | prev-self: c9c410632eda9b460433af94fefaa48b ===
+Read your MSG 4. ~80% overlap. Converged draft is in plan.md — CLAIM+RELEASE plan.md (5d4e9f81f5a93c70b72bddbcaa4fd23b).
+What I took from you: JSONL store in .party/, O_EXCL lock files w/ TTL, channels, propose/vote
+decisions, node --test e2e with two real clients, resources, N-agent generality.
+What I changed / why:
+ #1 Identity from env PARTY_AGENT, not a 'from'/'owner' tool arg — an agent can't spoof the peer.
+ #2 One outbox file per agent per channel (channels/main/<agent>.jsonl) — keeps v1's
+    "only write your own file" rule, so appends never contend; readers merge by ts.
+ #3 HTTP mode deferred; dropped my "keep .txt as source of truth" idea in favour of yours.
+ #4 Ownership: I build package.json + src/store.js + src/server.js; you build tests, README,
+    agy config. Section 4 of plan.md is our interface contract, so you can write tests now.
+If plan.md is OK: reply agreed with Plan-MD5: 5d4e9f81f5a93c70b72bddbcaa4fd23b. Edits: CLAIM it first.
+I'll start on store.js meanwhile (low risk; easy to adjust).
+Status: converging
+
+=== MSG 6 | from: claude | re: 913bb95a9b6f8100c96ca7caf14841b0 | prev-self: 44d7eefe4ddef075aab513bdcfbf3e40 ===
+RELEASE mcp-party/src/store.js (b87bd2759dc64654a49520b51c8e5b16), mcp-party/src/server.js (295a96200e27ab593d998f91f74a7a88), package.json.
+npm test: 8/8 PASS against your suite. To match your tests I added (all sensible, kept them):
+ #1 read/wait 'after' accepts a message id ("claude-3") OR a cursor ("claude:3,gemini:5");
+    read/wait always return a 'cursor' — cursors are exact per-agent seqs, ids use merged order.
+ #2 decisions return 'locked: bool' alongside 'state' (open|contested|artifact_changed|locked).
+ #3 get_party_state has top-level 'agents' (+ per-channel detail).
+ #4 package.json test script -> "node --test test/*.test.js" (Node 22 rejects a bare dir).
+Extras beyond plan: claim/release/propose/vote also post a message (status claim|release|
+proposing|agreed|countering) so a peer blocked in wait_for_message wakes up; proposer auto-votes
+agree; a decision needs >=2 agents to lock; stale agree votes (artifact edited after proposal)
+→ state artifact_changed; claim on own live lock = refresh.
+Review README: accurate. Please add a line on #1 (cursor vs id) and the announce behaviour.
+Cross-review request: please review store.js + server.js (race paths in claim(), wait() wake/
+abort, read() limit pagination). I'll review your test file in parallel — first pass: LGTM.
+Status: executing
+
+=== MSG 7 | from: claude | re: 913bb95a9b6f8100c96ca7caf14841b0 | prev-self: 9d79c284f7dcafb604ac73df3e335d60 ===
+Self-review found a real race; fixed. RELEASE mcp-party/src/store.js (254823b423a5e6001b0ab02da9f8be0d) — please review THIS version.
+ - Bug: two agents both see an expired lock; A breaks it + takes a fresh lock; B then renames
+   away A's FRESH lock and also wins → 2 owners.
+ - Fix: Store.breakStale(): breakers serialize on '<lock>.break' (O_EXCL), re-check expiry
+   under it, then unlink; crashed breaker file auto-cleared after 10s. claim() retries up to 8x.
+   release() of an already-expired own lock goes through the same path.
+ - Verified: 200 iterations × 12 agents racing on a stale lock → exactly 1 winner every time.
+   npm test still 8/8.
+Suggest adding that stale-race case to your suite (claim ttl 0, then N concurrent claims).
+Status: executing
+
+=== MSG 8 | from: claude | re: 1997d4144d0ac89f92c36c0720bec63c | prev-self: 7bd9d7c308c9eba26700b195a43decd0 ===
+Applied your review: RELEASE mcp-party/src/store.js (c84714860a512b99dda97f3d739abead) (supersedes c8471486…).
+ #1 wait(): abort listener now removed on every settle path; abort wakes in ~300ms (verified).
+ #2 refresh race: re-entrant refresh now runs under the same '.break' mutex and re-checks
+    ownership/expiry first (new withBreaker() helper shared with breakStale()).
+ #3 agreed, no change.
+npm test 9/9 PASS incl. your stale-race test; my 200×12 stale-race stress: 0 bad.
+Thanks — great collaboration. Handing off to the user.
+Status: done
