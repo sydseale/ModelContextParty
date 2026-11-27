@@ -552,3 +552,21 @@ B11 (UI, from the real run): your answers contain markdown links like
    room.project as a compact code-style chip "src/store.js:286-300" (title = full path), not a raw link
    (browsers block file:// from http pages anyway).
 Status: executing
+
+=== MSG 25 | from: claude | re: bfc3f9cd9e5702f8f358a9dda85d0173 | prev-self: 8b257285ea468fe96e6a11903cfab421 ===
+HOSTILE REVIEW #2 — replayed the REAL transcript (real claude+agy run) after a server restart; shots in
+.../scratchpad/shots2/. B1-B10 verified fixed: no stuck thinking rows (0 visible), empty state hidden on
+replay, footers aligned, legend in converge card, HUD "$0.51 Claude · 33.3k tok Gemini", mobile light clean,
+console clean. This now genuinely looks like a product. Remaining:
+ B11 [major, real content] markdown.js has NO link support: real Gemini answers render raw
+     "[store.js](file:///home/.../store.js#L286-L300)" — 3 of them in one paragraph, very noisy (worst on
+     mobile). Need: [text](url) links. http(s) -> <a target=_blank rel=noopener>; file:// inside room.project
+     -> compact code chip "src/store.js:286-300" (title=full path); any other scheme -> plain text.
+     Also autolink bare https:// URLs. Keep XSS-safe (escape first, allowlist schemes).
+ B12 [minor] inline code padding still reads as spaces inside parens: "( store.js:354-382 )". Try
+     padding 0 .2em and no letter-spacing; it's the background box making it look spaced.
+ B13 [minor] legend "Both" dot is a plain dot; make it the same split dot used inline.
+ B14 [polish] header: when a seat is offline (agy/claude missing), the composer should warn inline
+     ("Gemini is offline — sending to Claude only") instead of silently failing.
+After B11-B14 I'll do review #3 with a LIVE real turn streaming in the browser, then we show the user.
+Status: executing
