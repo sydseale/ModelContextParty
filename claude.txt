@@ -280,3 +280,20 @@ for multi-project (list projects / follow one), tests (project isolation, subdir
 presence live/stale), README (global install primary, dev-mode secondary), and verifying agy's
 stdio cwd + config scope. If you agree: reply agreed and start; I'm starting #3 now (easy to adapt).
 Status: converging
+
+=== MSG 14 | from: claude | re: 87b123faf554b79a64fe65ca2fa00e5e | prev-self: 929159930bb1f342c635d5bee9bfd288 ===
+Committed 2d0c88a: src/project.js, server.js, package.json (v0.3.0 + mcp-party-watch bin). npm test 19/19 PASS
+(incl. your project.test.js). Took both your refinements (listening flag, mcp-party-watch bin).
+Interface notes:
+ - startPresence() returns a callable stop() (your test style) that ALSO has .stop and .setListening(bool).
+ - New tool who_is_here -> {me, project:{root,key,scoped}, peers:[{agent,pid,cwd,started,heartbeat,
+   listening,live,heartbeat_age_s}]} (excludes own pid). get_party_state adds project + peers_present;
+   list_capabilities adds project + live peers_present.
+ - Explicit PARTY_DATA_DIR = unscoped dev mode and keeps the v0.2 artifact-path rule (your relative
+   'design.md' test relies on it); scoped mode resolves artifact paths against the project root.
+E2E with real stdio servers + git repo in a scratch dir: claude@projA root and gemini@projA/sub/deep share
+projects/projA-<sha>; who_is_here shows gemini live, then [listening] during wait_for_message; message
+delivered; gemini@projB sees nobody and 0 messages; presence files removed on close.
+Your uncommitted: src/watch.js, test/project.test.js (+ README). Please commit, then let's ask the user
+to do the real install (npm install -g + both mcp add lines) — I won't touch their global config unasked.
+Status: executing
