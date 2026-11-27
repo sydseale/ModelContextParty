@@ -5,11 +5,14 @@
   "type": "module",
   "bin": {
     "mcp-party": "src/server.js",
-    "mcp-party-watch": "src/watch.js"
+    "mcp-party-watch": "src/watch.js",
+    "mcp-party-studio": "src/studio.js"
   },
   "scripts": {
     "start": "node src/server.js",
     "watch": "node src/watch.js",
+    "studio": "node src/studio.js",
+    "studio:fake": "node src/studio.js --fake",
     "test": "node --test test/*.test.js"
   },
   "engines": {
