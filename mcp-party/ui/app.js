@@ -61,7 +61,10 @@ function anyStreaming() {
 }
 
 function updateStopVisibility() {
-  stopBtn.hidden = !anyStreaming();
+  const busy = anyStreaming();
+  stopBtn.hidden = !busy;
+  composerForm.classList.toggle('busy', busy);
+  renderSeatPills();
 }
 
 function scrollToBottomIfPinned() {
@@ -90,15 +93,23 @@ async function apiCmd(body) {
   return data;
 }
 
+function seatHasStreamingTurn(seatId) {
+  for (const t of state.turns.values()) {
+    if (t.streaming && t.seat === seatId) return true;
+  }
+  return false;
+}
+
 // ---------- Header rendering ----------
 function renderSeatPills() {
   seatPillsEl.innerHTML = '';
   for (const seat of state.seats.values()) {
+    const busy = seat.state === 'busy' || seatHasStreamingTurn(seat.id);
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `seat-pill ${seat.state === 'busy' ? 'streaming' : seat.state === 'offline' ? 'error' : 'ready'}`;
+    btn.className = `seat-pill ${busy ? 'streaming' : seat.state === 'offline' ? 'error' : 'ready'}`;
     btn.dataset.seat = seat.id;
-    btn.title = seat.detail || `${seat.label}: ${seat.state}${seat.state === 'offline' ? ' (click to restart)' : ''}`;
+    btn.title = seat.detail || `${seat.label}: ${busy ? 'busy' : seat.state}${seat.state === 'offline' ? ' (click to restart)' : ''}`;
     btn.innerHTML = `<span class="dot" aria-hidden="true"></span><span>${escapeHtml(seat.label || seat.id)}</span>`;
     if (seat.state === 'offline') {
       btn.addEventListener('click', () => apiCmd({ cmd: 'restart', seat: seat.id }));
@@ -191,12 +202,13 @@ function createTurnCard(ev) {
     mode: ev.kind === 'compare' ? 'compare' : ev.kind === 'converge' ? 'converge' : 'chat',
     sourceGroup: ev.source_group,
   });
-  // If converging a parent compare group (including during SSE replay), remove its Converge action bar
+  // If converging a parent compare group (including during SSE replay), remove its Converge action bar & dim source cards
   if (ev.kind === 'converge' && ev.source_group && state.groups.has(ev.source_group)) {
     const parent = state.groups.get(ev.source_group);
     parent.converged = true;
     parent.convergeBarEl?.remove();
     parent.convergeBarEl = null;
+    parent.gridEl?.classList.add('converged-source');
   }
 
   const isConverge = ev.kind === 'converge';
@@ -266,7 +278,11 @@ function createTurnCard(ev) {
   state.turns.set(ev.turn_id, turn);
   group.turns.set(ev.turn_id, turn);
   updateStopVisibility();
-  scrollToBottomIfPinned();
+  if (isConverge) {
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } else {
+    scrollToBottomIfPinned();
+  }
   return turn;
 }
 
@@ -339,7 +355,7 @@ function showConvergeBar(turnGroup) {
   const bar = document.createElement('div');
   bar.className = 'converge-bar';
   bar.innerHTML = `
-    <button type="button" class="converge-btn">Converge into unified answer</button>
+    <button type="button" class="converge-btn" title="Merge both answers into one, with attribution">Converge</button>
     <button type="button" class="subtle-btn" data-copy-both>Copy both</button>
   `;
   const btn = bar.querySelector('.converge-btn');
@@ -349,7 +365,7 @@ function showConvergeBar(turnGroup) {
     const res = await apiCmd({ cmd: 'converge', turn_group: turnGroup });
     if (!res?.ok) {
       btn.disabled = false;
-      btn.textContent = 'Converge into unified answer';
+      btn.textContent = 'Converge';
     } else {
       bar.remove();
     }

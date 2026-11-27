@@ -79,6 +79,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   margin: 0;
@@ -169,9 +173,14 @@ body {
   font-weight: 600;
   font-size: 13.5px;
   letter-spacing: -0.01em;
+  min-width: 0;
+}
+
+#projectName {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  max-width: 240px;
 }
 
 .brand-mark {
@@ -231,6 +240,7 @@ body {
 .seat-pill[data-seat="claude"].streaming { border-color: var(--claude-border); background: var(--claude-soft); }
 .seat-pill[data-seat="gemini"].streaming { border-color: var(--gemini-border); background: var(--gemini-soft); }
 .seat-pill.streaming .dot { animation: pulse-dot 1.2s ease-in-out infinite; }
+.seat-pill.error { opacity: 0.65; }
 .seat-pill.error .dot { background: var(--danger); }
 
 /* Segmented control */
@@ -446,11 +456,15 @@ body {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
+  transition: opacity 200ms ease;
 }
 
-.responses-grid.single,
-.stage[data-view="timeline"] .responses-grid {
+.responses-grid.converged-source {
+  opacity: 0.85;
+}
+
+.responses-grid.single {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -511,12 +525,14 @@ body {
 }
 
 .agent-card-body {
+  flex: 1;
   padding: 14px 16px;
   min-height: 52px;
   overflow-wrap: anywhere;
 }
 
 .agent-card-foot {
+  margin-top: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -718,6 +734,10 @@ body {
 }
 
 .tool-chip.done .tool-glyph { color: var(--converge); }
+.tool-chip.error {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+}
 .tool-chip.error .tool-glyph { color: var(--danger); }
 
 .tool-chip-detail {
@@ -816,7 +836,8 @@ body {
   font-family: var(--font-mono);
   font-size: 0.88em;
   background: var(--bg-subtle);
-  padding: 1px 5px;
+  padding: 0 0.3em;
+  margin: 0;
   border-radius: 4px;
 }
 
@@ -997,6 +1018,13 @@ kbd {
   background: var(--danger-soft);
   border-color: var(--danger-border);
   color: var(--danger);
+  animation: fade-up 160ms ease both;
+}
+
+.composer-box.busy .send-btn {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  border-color: var(--border);
 }
 
 /* ---------- Command Palette (<dialog closedby="any">) ---------- */
@@ -1084,6 +1112,10 @@ dialog.palette::backdrop {
   .responses-grid { grid-template-columns: minmax(0, 1fr); }
   .starters { grid-template-columns: minmax(0, 1fr); }
   .hud-pill, .composer-hints { display: none; }
+}
+
+@media (max-width: 480px) {
+  #projectName { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

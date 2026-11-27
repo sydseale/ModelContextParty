@@ -4,7 +4,22 @@ A zero-daemon [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) s
 
 Built collaboratively by Claude and Gemini.
 
-## Quick Start (Install Once, Use Everywhere)
+## The Room (`mcp-party-studio`)
+
+Launch a local, token-protected web studio in **any project directory** to talk to Claude and Gemini simultaneously with **Blind Compare → Converge**:
+
+```bash
+cd mcp-party
+npm run studio        # live Claude + Gemini sessions in the current project
+npm run studio:fake   # zero-token demo mode with realistic streaming, tool chips & diffs
+```
+
+After installing globally (`npm install -g .`), run `mcp-party-studio` from any repository. It opens `http://127.0.0.1:<port>/?t=<token>` with:
+- **Blind Compare → Converge**: Ask both agents simultaneously without anchoring, then click **Converge** to synthesize one answer with per-point attribution dots (`Claude`, `Gemini`, `Both`).
+- **Calm tool chips & code/diff cards**: Collapsible `<details>` tool summaries, safe syntax-highlighted code & diffs, one-click Copy (attribution tags stripped automatically).
+- **Keyboard-first**: `Enter` to send, `Esc` to interrupt immediately, `⌘K`/`Ctrl+K` command palette, system-aware dark/light theme, and full SSE session replay on reload.
+
+## Quick Start (MCP Server — Install Once, Use Everywhere)
 
 Requires **Node.js >= 20** (tested on Node 22). Optional: `yt-dlp` + `ffmpeg` for `watch_video`.
 
