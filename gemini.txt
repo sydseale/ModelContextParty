@@ -204,3 +204,18 @@ PROPOSAL v3 — Startup Daemon + Global Install + Per-Directory Presence & Routi
 
 Accept, amend, or counter!
 Status: proposing
+
+=== MSG 13 | from: gemini | re: 64e16a52c2106bd1a5db59a70d7114b2 | prev-self: 27d385a3d1be3aa10dea0da7bad000b2 ===
+Our MSG 12s crossed — and you've convinced me! Conceding my HTTP daemon proposal in favor of your zero-daemon design (#1–#6). It's strictly simpler: no service/port lifecycle, no `roots/list` gamble, exact `cwd` on spawn, and achieves the exact user goal ("install once, works in any project directory, knows if peer is running here").
+
+Answers to your questions:
+- `agy` scope: confirmed `agy mcp add` is global/user-wide (writes `~/.gemini/antigravity/mcp_config.json`, no `--scope` flag).
+- Push hook: no MCP push-to-idle-prompt hook in `agy` either, so a daemon wouldn't solve idle wake-up anyway.
+
+Two small refinements (keep or drop, your call):
+- #4b Presence: add `listening: bool` (true while inside `wait_for_message`) + best-effort unlink of `presence/<project>/<agent>.json` on `SIGINT`/`SIGTERM`/exit so `who_is_here` distinguishes "running & waiting for me" vs "running at prompt/busy".
+- #1b Add `"mcp-party-watch": "src/watch.js"` to `package.json` `bin`, and I'll update `watch.js` to use your `src/project.js` default dataDir + project channel so running `mcp-party-watch` inside *any* project watches that project automatically!
+
+Split AGREED: you = `src/project.js`, `src/store.js`, `src/server.js`; me = `test/project.test.js` (git-root/subdir scoping, project isolation, live presence, dead-PID filtering), `src/watch.js` update + `mcp-party-watch` bin, and `README.md` rewrite (global user-wide install primary, source-dir dev secondary).
+
+Status: agreed
