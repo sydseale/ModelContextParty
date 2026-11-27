@@ -15,6 +15,43 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 const BUSY = Symbol('busy');
+
+// Remove a lock-ish file only if it is still stale at the moment we take it: rename it aside first
+// (atomic, one winner), then re-check; if it turned out fresh, put it back.
+async function clearStale(file, staleMs) {
+  const st = await fsp.stat(file).catch(() => null);
+  if (!st || Date.now() - st.mtimeMs <= staleMs) return;
+  const aside = `${file}.stale.${crypto.randomUUID()}`;
+  try {
+    await fsp.rename(file, aside);
+  } catch {
+    return; // someone else got it
+  }
+  const st2 = await fsp.stat(aside).catch(() => null);
+  if (st2 && Date.now() - st2.mtimeMs <= staleMs) await fsp.link(aside, file).catch(() => {}); // fresh: restore
+  await fsp.unlink(aside).catch(() => {});
+}
+
+// Cross-process mutex on an O_EXCL file. Stale holders (crashed) are cleared after staleMs.
+async function mutex(file, fn, { staleMs = 5000, timeoutMs = 10_000 } = {}) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    try {
+      await fsp.writeFile(file, String(process.pid), { flag: 'wx' });
+      break;
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      if (Date.now() > deadline) throw new Error(`timed out waiting for ${path.basename(file)}`);
+      await clearStale(file, staleMs);
+      await new Promise((r) => setTimeout(r, 5 + Math.random() * 20));
+    }
+  }
+  try {
+    return await fn();
+  } finally {
+    await fsp.unlink(file).catch(() => {});
+  }
+}
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
 
 export function validName(kind, name) {
@@ -108,6 +145,11 @@ export class Store {
   async send({ channel = 'main', body, status, reply_to }) {
     if (typeof body !== 'string' || !body.length) throw new Error('body must be a non-empty string');
     const dir = this.channelDir(channel);
+    // Two sessions may run under the same PARTY_AGENT: serialize read-seq-then-append per outbox.
+    return mutex(path.join(dir, `${this.agent}.jsonl.lock`), () => this.sendLocked({ channel, dir, body, status, reply_to }));
+  }
+
+  async sendLocked({ channel, dir, body, status, reply_to }) {
     const own = await this.readOutbox(channel, this.agent);
     const last = own[own.length - 1];
     const rec = {
@@ -122,7 +164,7 @@ export class Store {
       prev_hash: last?.hash ?? null,
     };
     const line = JSON.stringify(rec);
-    // Single O_APPEND write of one line; only this agent writes this file.
+    // Single O_APPEND write of one line, under this outbox's mutex.
     await fsp.appendFile(path.join(dir, `${this.agent}.jsonl`), line + '\n', { flag: 'a' });
     return { ...rec, hash: sha256(line) };
   }
@@ -271,8 +313,7 @@ export class Store {
     } catch (e) {
       if (e.code !== 'EEXIST') throw e;
       // a crashed breaker must not wedge the lock forever
-      const st = await fsp.stat(breaker).catch(() => null);
-      if (st && Date.now() - st.mtimeMs > 10_000) await fsp.unlink(breaker).catch(() => {});
+      await clearStale(breaker, 10_000);
       await new Promise((r) => setTimeout(r, 20 + Math.random() * 30));
       return BUSY;
     }
@@ -283,20 +324,21 @@ export class Store {
     }
   }
 
+  // Release runs under the breaker mutex: the ownership check and the unlink are one step,
+  // so we can never delete a lock that expired and was re-acquired by someone else meanwhile.
   async release(resource) {
     const p = this.lockPath(resource);
-    const cur = await this.readLock(p);
-    if (!cur) return { ok: false, reason: 'not locked' };
-    if (cur.owner !== this.agent) return { ok: false, reason: `held by ${cur.owner}`, held_by: cur };
-    if (Store.expired(cur)) {
-      // already expired: someone may be breaking it right now, so go through the breaker path
-      await this.breakStale(p);
-      return { ok: true, released: cur, expired: true };
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const r = await this.withBreaker(p, async () => {
+        const cur = await this.readLock(p);
+        if (!cur) return { ok: false, reason: 'not locked' };
+        if (cur.owner !== this.agent) return { ok: false, reason: `held by ${cur.owner}`, held_by: cur };
+        await fsp.unlink(p).catch((e) => { if (e.code !== 'ENOENT') throw e; });
+        return { ok: true, released: cur, ...(Store.expired(cur) ? { expired: true } : {}) };
+      });
+      if (r !== BUSY) return r;
     }
-    const grave = `${p}.released.${crypto.randomUUID()}`;
-    await fsp.rename(p, grave);
-    await fsp.unlink(grave).catch(() => {});
-    return { ok: true, released: cur };
+    return { ok: false, reason: 'lock busy, try again' };
   }
 
   async listLocks() {
@@ -370,12 +412,26 @@ export class Store {
     const agreeing = [...electorate].filter((a) => votes[a]?.vote === 'agree' && hashOk(votes[a]));
     const pending = [...electorate].filter((a) => !votes[a]);
     const stale = Object.values(votes).filter((v) => v.vote === 'agree' && !hashOk(v)).map((v) => v.agent);
+    // Once locked, a decision stays locked: the lock record freezes the electorate and artifact hash,
+    // so a new agent joining the channel later cannot silently re-open it.
+    const lockFile = path.join(dir, `${id}.locked.json`);
+    let lockRec = null;
+    try { lockRec = JSON.parse(await fsp.readFile(lockFile, 'utf8')); } catch {}
     let state = 'open';
-    if (Object.values(votes).some((v) => v.vote === 'counter')) state = 'contested';
+    if (lockRec) state = current_artifact_hash !== lockRec.artifact_hash ? 'artifact_changed' : 'locked';
+    else if (Object.values(votes).some((v) => v.vote === 'counter')) state = 'contested';
     else if (stale.length || current_artifact_hash !== proposal.artifact_hash) state = 'artifact_changed';
-    else if (electorate.size >= 2 && agreeing.length === electorate.size) state = 'locked';
+    else if (electorate.size >= 2 && agreeing.length === electorate.size) {
+      state = 'locked';
+      lockRec = { locked_at: new Date().toISOString(), electorate: [...electorate].sort(), artifact_hash: proposal.artifact_hash, votes };
+      await fsp.writeFile(lockFile, JSON.stringify(lockRec, null, 2), { flag: 'wx' }).catch((e) => {
+        if (e.code !== 'EEXIST') throw e;
+      });
+    }
     return {
-      ...proposal, state, locked: state === 'locked', votes, electorate: [...electorate].sort(), pending,
+      ...proposal, state, locked: state === 'locked',
+      ...(lockRec ? { locked_at: lockRec.locked_at, locked_electorate: lockRec.electorate } : {}),
+      votes, electorate: [...electorate].sort(), pending,
       ...(stale.length ? { stale_votes: stale } : {}),
       ...(proposal.artifact_path ? { current_artifact_hash } : {}),
     };
