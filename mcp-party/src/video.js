@@ -20,7 +20,7 @@ function run(cmd, argv, { timeout_s = 600, signal } = {}) {
     const kill = () => child.kill('SIGTERM');
     const t = setTimeout(kill, timeout_s * 1000);
     signal?.addEventListener('abort', kill, { once: true });
-    child.on('error', (e) => { clearTimeout(t); resolve({ code: -1, out, err: e.message }); });
+    child.on('error', (e) => { clearTimeout(t); signal?.removeEventListener('abort', kill); resolve({ code: -1, out, err: e.message }); });
     child.on('close', (code) => {
       clearTimeout(t);
       signal?.removeEventListener('abort', kill);
