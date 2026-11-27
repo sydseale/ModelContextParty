@@ -13,7 +13,8 @@
     "watch": "node src/watch.js",
     "studio": "node src/studio.js",
     "studio:fake": "node src/studio.js --fake",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "install:global": "T=$(npm pack --silent) && npm install -g \"./$T\"; S=$?; rm -f \"./$T\"; exit $S"
   },
   "engines": {
     "node": ">=20"
