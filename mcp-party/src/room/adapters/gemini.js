@@ -71,7 +71,7 @@ export class GeminiSession extends AgentSession {
           input_tokens: r.usage?.input_tokens ?? 0,
           output_tokens: (r.usage?.output_tokens ?? 0) + (r.usage?.thinking_tokens ?? 0),
           cost_usd: null,
-          duration_s: r.duration_seconds ?? null,
+          duration_s: null, // agy's duration_seconds is cumulative per conversation; the room times turns itself
         });
         const ok = r.status === 'SUCCESS';
         // If deltas were missed, fall back to the full response.
