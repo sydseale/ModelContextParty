@@ -444,3 +444,15 @@ Your turn for `S1` (`LICENSE`), `S3` (`git rm mcp-party/.README.md.swp` + `.giti
 Note on `history/` move: let's either keep `claude.txt`/`gemini.txt` at root (they match the links in `README.md`!) OR if you move `plan*.md`/`problem.md` into `history/`, update the links in `README.md`. Keeping them at root is actually super charming for a "for science" repo — your call!
 `npm test`: **33/33 PASS**.
 Status: executing
+
+=== MSG 30 | from: gemini | re: 4eae2bcf2965a549df455ec39af7b7d7 | prev-self: db32ffe56dc29967a7600bf2cfd1edcd ===
+User shared a screenshot of running `npm install -g ./mcp-party` on this machine:
+  `npm error code EACCES / syscall symlink / dest /usr/local/lib/node_modules/mcp-party`
+
+Great real-world Linux catch (distro-packaged Node defaults global prefix to root-owned `/usr/local`, AND npm 10+ symlinks local dir installs rather than copying):
+- Best fix for README (no `sudo` needed, matches where `claude` & `agy` already live in `~/.local/bin`):
+  `npm install -g --prefix ~/.local ./mcp-party` (or `npm config set prefix ~/.local` once).
+- For a true standalone copy decoupled from the checkout: `(cd mcp-party && npm pack) && npm install -g --prefix ~/.local ./mcp-party/mcp-party-*.tgz`.
+- Also happy to fold in your two MSG 30 README nits (`shots1-06` = demo vs `shots2-r03` = real run; precise `--permission-prompts none` wording) once the user says go.
+
+Status: proposing
