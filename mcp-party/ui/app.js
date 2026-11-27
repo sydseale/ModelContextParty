@@ -20,6 +20,7 @@ const stageInner = document.getElementById('stageInner');
 const emptyState = document.getElementById('emptyState');
 const targetGroup = document.getElementById('targetGroup');
 const offlineHint = document.getElementById('offlineHint');
+const jumpLatestBtn = document.getElementById('jumpLatestBtn');
 const composerForm = document.getElementById('composerForm');
 const promptInput = document.getElementById('promptInput');
 const sendBtn = document.getElementById('sendBtn');
@@ -37,6 +38,8 @@ const state = {
   groups: new Map(), // turn_group -> { el, gridEl, mode, sourceGroup, turns: Map, convergeBarEl }
   turns: new Map(),  // turn_id -> { el, seat, kind, groupId, text, streaming, startedAt, timerId, bodyEl, proseEl, toolsEl, footEl, tools: Map }
   autoScroll: true,
+  hasUnreadBelow: false,
+  sending: false,
   lastSeq: 0,
 };
 
@@ -69,14 +72,42 @@ function updateStopVisibility() {
   renderSeatPills();
 }
 
-function scrollToBottomIfPinned() {
-  if (!state.autoScroll) return;
+function updateJumpPill() {
+  if (state.autoScroll) {
+    state.hasUnreadBelow = false;
+    jumpLatestBtn.hidden = true;
+    jumpLatestBtn.classList.remove('has-new');
+    jumpLatestBtn.textContent = 'Jump to latest ↓';
+    return;
+  }
+  const hasOverflow = stage.scrollHeight - stage.clientHeight > 64;
+  jumpLatestBtn.hidden = !hasOverflow;
+  jumpLatestBtn.classList.toggle('has-new', state.hasUnreadBelow);
+  jumpLatestBtn.textContent = state.hasUnreadBelow ? 'New output ↓' : 'Jump to latest ↓';
+}
+
+function scrollToBottomIfPinned(isNewOutput = false) {
+  if (!state.autoScroll) {
+    if (isNewOutput) {
+      state.hasUnreadBelow = true;
+      updateJumpPill();
+    }
+    return;
+  }
   stage.scrollTop = stage.scrollHeight;
 }
 
 stage.addEventListener('scroll', () => {
   const gap = stage.scrollHeight - stage.scrollTop - stage.clientHeight;
   state.autoScroll = gap < 48;
+  updateJumpPill();
+});
+
+jumpLatestBtn.addEventListener('click', () => {
+  state.autoScroll = true;
+  state.hasUnreadBelow = false;
+  stage.scrollTo({ top: stage.scrollHeight, behavior: 'smooth' });
+  updateJumpPill();
 });
 
 async function apiCmd(body) {
@@ -308,7 +339,7 @@ function renderTurnProse(turn) {
   }
   turn.proseEl.hidden = false;
   turn.proseEl.innerHTML = renderMarkdown(turn.text, { projectRoot: state.projectRoot });
-  scrollToBottomIfPinned();
+  scrollToBottomIfPinned(true);
 }
 
 function applyCapIfNeeded(turn) {
@@ -507,6 +538,7 @@ function handleEvent(ev) {
 
     case 'group_end':
       if (ev.kind === 'compare') showConvergeBar(ev.turn_group);
+      scrollToBottomIfPinned(true);
       break;
 
     case 'notice':
@@ -568,7 +600,7 @@ targetGroup.addEventListener('click', (e) => {
 function resizeTextarea() {
   promptInput.style.height = 'auto';
   promptInput.style.height = `${Math.min(180, promptInput.scrollHeight)}px`;
-  sendBtn.disabled = !promptInput.value.trim();
+  sendBtn.disabled = state.sending || !promptInput.value.trim();
 }
 
 promptInput.addEventListener('input', () => {
@@ -590,13 +622,27 @@ promptInput.addEventListener('keydown', (e) => {
 
 composerForm.addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (state.sending) return;
   const text = promptInput.value.trim();
   if (!text) return;
-  promptInput.value = '';
-  resizeTextarea();
-  state.autoScroll = true;
+
+  // P1: Keep prompt text until apiCmd succeeds; on failure preserve text & focus for 1-key retry
+  state.sending = true;
+  sendBtn.disabled = true;
   const to = state.target === 'both' ? ['claude', 'gemini'] : [state.target];
-  await apiCmd({ cmd: 'say', text, to });
+  try {
+    const res = await apiCmd({ cmd: 'say', text, to });
+    if (res?.ok) {
+      promptInput.value = '';
+      state.autoScroll = true;
+      updateJumpPill();
+    } else {
+      promptInput.focus();
+    }
+  } finally {
+    state.sending = false;
+    resizeTextarea();
+  }
 });
 
 stopBtn.addEventListener('click', () => apiCmd({ cmd: 'interrupt' }));
@@ -672,19 +718,31 @@ async function resetRoom() {
 }
 
 let paletteIdx = 0;
+let confirmReset = false;
+
 function renderPalette(filter = '') {
   const q = filter.trim().toLowerCase();
   const items = COMMANDS.filter((c) => c.label.toLowerCase().includes(q));
   paletteIdx = Math.min(paletteIdx, Math.max(0, items.length - 1));
   paletteList.innerHTML = '';
   items.forEach((c, i) => {
+    const isReset = c.run === resetRoom;
+    const confirming = isReset && confirmReset;
+    const label = confirming ? 'Confirm: press Enter again to reset room' : c.label;
     const li = document.createElement('li');
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'palette-item';
+    btn.className = `palette-item${confirming ? ' danger' : ''}`;
     btn.setAttribute('aria-selected', String(i === paletteIdx));
-    btn.innerHTML = `<span>${escapeHtml(c.label)}</span>${c.hint ? `<kbd>${escapeHtml(c.hint)}</kbd>` : ''}`;
+    btn.innerHTML = `<span>${escapeHtml(label)}</span>${c.hint ? `<kbd>${escapeHtml(c.hint)}</kbd>` : ''}`;
     btn.addEventListener('click', () => {
+      if (isReset && !confirmReset) {
+        confirmReset = true;
+        renderPalette(paletteInput.value);
+        paletteInput.focus();
+        return;
+      }
+      confirmReset = false;
       palette.close();
       c.run();
     });
@@ -696,6 +754,7 @@ function renderPalette(filter = '') {
 function openPalette() {
   paletteInput.value = '';
   paletteIdx = 0;
+  confirmReset = false;
   renderPalette('');
   palette.showModal();
   paletteInput.focus();
@@ -704,6 +763,7 @@ function openPalette() {
 paletteBtn.addEventListener('click', openPalette);
 paletteInput.addEventListener('input', () => {
   paletteIdx = 0;
+  confirmReset = false;
   renderPalette(paletteInput.value);
 });
 paletteInput.addEventListener('keydown', (e) => {

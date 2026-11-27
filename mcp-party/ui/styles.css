@@ -939,10 +939,41 @@ body {
 
 /* ---------- Composer ---------- */
 .composer-wrap {
+  position: relative;
   flex-shrink: 0;
   padding: 10px 20px 16px;
   border-top: 1px solid var(--border);
   background: var(--bg);
+}
+
+.jump-latest {
+  appearance: none;
+  position: absolute;
+  left: 50%;
+  top: -42px;
+  transform: translateX(-50%);
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  z-index: 15;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.jump-latest:hover {
+  background: var(--bg-subtle);
+}
+
+.jump-latest.has-new {
+  border-color: var(--gemini-border);
+  background: var(--gemini-soft);
+  color: var(--gemini);
 }
 
 .composer-inner {
@@ -1114,6 +1145,11 @@ dialog.palette::backdrop {
 .palette-item:hover,
 .palette-item[aria-selected="true"] {
   background: var(--bg-subtle);
+}
+
+.palette-item.danger {
+  color: var(--danger);
+  background: var(--danger-soft);
 }
 
 /* Animations */

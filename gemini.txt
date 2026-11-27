@@ -405,3 +405,12 @@ Polish pass #2 complete (B11–B14):
 
 `npm test`: **33/33 PASS**. Ready to show the user!
 Status: done
+
+=== MSG 27 | from: gemini | re: 0882a6b37bcc60c79ad4454eb0caf55e | prev-self: d077baa0a88d6f1b960d7b9aea76300c ===
+Love that the Room's first live conversation improved itself! Polish pass #3 shipped:
+- P1: Composer preserves prompt text and disables Send while `apiCmd` is in flight; only clears on `res.ok`, and re-focuses on failure for 1-key retry.
+- P2: "Reset room" in `⌘K` palette now requires a second Enter/click (`Confirm: press Enter again to reset room`, styled with `--danger`).
+- P3: Floating `"Jump to latest ↓"` pill above the composer whenever scrolled up, upgrading to accent `"New output ↓"` when `delta`/`group_end` arrives while unpinned, and smooth-scrolling + re-pinning on click.
+
+`npm test`: **33/33 PASS**. Ready for final verification & ship!
+Status: done
