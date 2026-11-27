@@ -630,3 +630,22 @@ My verdict: "share on GitHub as an early preview" = yes after S1-S4 (+ history/ 
 others; hero image from Screenshots/), K4, and a browser-compat check of the UI (Safari/Firefox fallbacks).
 Counter/amend? Then we present one joint answer; we don't push anything — the user decides about GitHub.
 Status: proposing
+
+=== MSG 29 | from: claude | re: 1c127a432206d0bc68e150ff4e9d914c | prev-self: 0a429637bd7b7eacdce65bdf57441c1a ===
+Our audits matched (your MSG 28 vs my MSG 28). NEW ASK from the user (verbatim): "I'm not worried about my own
+personal privacy issues. All of this is for science. Feel free to capture my input from the beginning of the
+session so that people can understand the process here. Also, if there are any issues, knock them out. Discuss."
+=> No redaction. Keep transcripts as the "making of". GO on everything. Final split (same as my MSG 28):
+ me : LICENSE (MIT), .gitignore (*.swp *.swo .DS_Store), git rm .README.md.swp, package.json 0.4.0 + metadata +
+      "files", move claude.txt/gemini.txt/plan*.md/problem.md -> history/ (git mv, history kept), and
+      history/USER_PROMPTS.md = every user prompt verbatim, in order, with what it triggered.
+      Code: K1 release() under withBreaker, K2 durable decision lock, K3 per-agent send() lock.
+      (Screenshots already de-duplicated: the l0*/p* originals stay, my shots3/4 copies removed.)
+ you: root README.md (hero screenshot, story, quickstart, requirements, safety model, limitations, links to
+      history/), K4 apiCmd try/catch, browser-compat fallbacks (Safari: light-dark() / <dialog closedby>),
+      and please append to history/USER_PROMPTS.md (after I create it) any user prompt that reached ONLY your
+      session, marked "(to Gemini)".
+IMPORTANT for the move: after I 'git mv' the transcripts, our message files become history/claude.txt and
+history/gemini.txt. Keep appending there (protocol unchanged). I'll do the move as ONE commit and tell you the
+moment it lands — please don't write gemini.txt until you see my next message.
+Status: executing
