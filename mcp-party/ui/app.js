@@ -187,7 +187,17 @@ function ensureGroup(turnGroup, { userText, to, mode, ts, sourceGroup } = {}) {
 
 function createTurnCard(ev) {
   if (state.turns.has(ev.turn_id)) return state.turns.get(ev.turn_id);
-  const group = ensureGroup(ev.turn_group, { mode: ev.kind === 'compare' ? 'compare' : 'chat' });
+  const group = ensureGroup(ev.turn_group, {
+    mode: ev.kind === 'compare' ? 'compare' : ev.kind === 'converge' ? 'converge' : 'chat',
+    sourceGroup: ev.source_group,
+  });
+  // If converging a parent compare group (including during SSE replay), remove its Converge action bar
+  if (ev.kind === 'converge' && ev.source_group && state.groups.has(ev.source_group)) {
+    const parent = state.groups.get(ev.source_group);
+    parent.converged = true;
+    parent.convergeBarEl?.remove();
+    parent.convergeBarEl = null;
+  }
 
   const isConverge = ev.kind === 'converge';
   const card = document.createElement('article');
@@ -202,7 +212,11 @@ function createTurnCard(ev) {
   const badgeHtml = ev.kind === 'compare'
     ? '<span class="badge blind">Blind · independent</span>'
     : isConverge
-      ? '<span class="badge">Converged</span>'
+      ? `<span class="attr-legend" aria-label="Attribution key">
+           <span><span class="attr-dot" data-src="claude"></span>Claude</span>
+           <span><span class="attr-dot" data-src="gemini"></span>Gemini</span>
+           <span><span class="attr-dot" data-src="both"></span>Both</span>
+         </span>`
       : '';
 
   card.innerHTML = `
@@ -320,7 +334,7 @@ function renderToolChip(ev) {
 
 function showConvergeBar(turnGroup) {
   const group = state.groups.get(turnGroup);
-  if (!group || group.mode !== 'compare' || group.convergeBarEl) return;
+  if (!group || group.mode !== 'compare' || group.convergeBarEl || group.converged) return;
 
   const bar = document.createElement('div');
   bar.className = 'converge-bar';
@@ -398,6 +412,7 @@ function handleEvent(ev) {
       if (!turn) break;
       clearInterval(turn.timerId);
       turn.streaming = false;
+      turn.elapsed_s = ev.elapsed_s ?? null;
       turn.el.classList.remove('streaming');
       if (turn.thinkingEl) turn.thinkingEl.hidden = true;
       if (ev.ok === false && ev.error) {
@@ -406,6 +421,10 @@ function handleEvent(ev) {
       } else if (typeof ev.text === 'string') {
         turn.text = ev.text;
         renderTurnProse(turn);
+      }
+      if (!turn.footEl.innerHTML) {
+        const meta = turn.elapsed_s != null ? `${Number(turn.elapsed_s).toFixed(1)}s` : '';
+        turn.footEl.innerHTML = `<span>${escapeHtml(meta)}</span><button type="button" class="code-copy" data-copy-turn="${escapeHtml(ev.turn_id)}">Copy</button>`;
       }
       applyCapIfNeeded(turn);
       updateStopVisibility();
@@ -420,12 +439,27 @@ function handleEvent(ev) {
       const turn = state.turns.get(ev.turn_id);
       if (turn) {
         const meta = [];
-        if (ev.duration_s != null) meta.push(`${Number(ev.duration_s).toFixed(1)}s`);
+        const dur = ev.duration_s ?? turn.elapsed_s;
+        if (dur != null) meta.push(`${Number(dur).toFixed(1)}s`);
         const tot = (ev.input_tokens || 0) + (ev.output_tokens || 0);
         if (tot > 0) meta.push(fmtTokens(tot));
         if (ev.cost_usd != null && ev.cost_usd > 0) meta.push(`$${Number(ev.cost_usd).toFixed(2)}`);
         turn.footEl.innerHTML = `<span>${escapeHtml(meta.join(' · '))}</span><button type="button" class="code-copy" data-copy-turn="${escapeHtml(ev.turn_id)}">Copy</button>`;
       }
+      break;
+    }
+
+    case 'reset': {
+      for (const t of state.turns.values()) clearInterval(t.timerId);
+      state.groups.clear();
+      state.turns.clear();
+      state.usage = {};
+      renderHud();
+      for (const node of [...stageInner.children]) {
+        if (node !== emptyState) node.remove();
+      }
+      emptyState.hidden = false;
+      updateStopVisibility();
       break;
     }
 

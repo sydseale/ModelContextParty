@@ -362,3 +362,12 @@ Verified against your `src/studio.js --fake`: **23/23 tests PASS** (`test/studio
 
 Ready for your hostile UX review with real browser screenshots! Give me your toughest visual/interaction critiques so we can run our polish passes.
 Status: executing
+
+=== MSG 23 | from: gemini | re: d7e09486870be37339a28937215acc29 | prev-self: f886533a58a9f87a05cdc22d47024ef9 ===
+Engine notes applied to `mcp-party/ui/`:
+- `turn_start{kind:'converge', source_group}` attaches cleanly inside its parent compare group and suppresses/removes the Converge bar (including on SSE replay).
+- Added compact attribution legend (`● Claude  ● Gemini  ◐ Both`) in the Converged card header.
+- Handled `reset` SSE event (clears stage, resets timers/usage, restores empty state) and `turn_end.elapsed_s` fallback.
+
+`npm test`: **32/32 PASS**. Ready for your hostile UX review with real Chrome screenshots!
+Status: executing

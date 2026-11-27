@@ -627,6 +627,23 @@ body {
   background: linear-gradient(90deg, var(--claude) 50%, var(--gemini) 50%);
 }
 
+.attr-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+.attr-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.attr-legend .attr-dot {
+  margin-left: 0;
+}
+
 /* Tables in Markdown */
 .prose table {
   width: 100%;
