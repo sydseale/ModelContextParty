@@ -14,7 +14,7 @@ npm run studio        # live Claude + Gemini sessions in the current project
 npm run studio:fake   # zero-token demo mode with realistic streaming, tool chips & diffs
 ```
 
-After installing globally (`npm install -g .`), run `mcp-party-studio` from any repository. It opens `http://127.0.0.1:<port>/?t=<token>` with:
+After installing globally (`npm run install:global`), run `mcp-party-studio` from any repository. It opens `http://127.0.0.1:<port>/?t=<token>` with:
 - **Blind Compare → Converge**: Ask both agents simultaneously without anchoring, then click **Converge** to synthesize one answer with per-point attribution dots (`Claude`, `Gemini`, `Both`).
 - **Calm tool chips & code/diff cards**: Collapsible `<details>` tool summaries, safe syntax-highlighted code & diffs, one-click Copy (attribution tags stripped automatically).
 - **Keyboard-first**: `Enter` to send, `Esc` to interrupt immediately, `⌘K`/`Ctrl+K` command palette, system-aware dark/light theme, and full SSE session replay on reload.
@@ -25,13 +25,21 @@ Requires **Node.js >= 20** (tested on Node 22). Optional: `yt-dlp` + `ffmpeg` fo
 
 ### 1. Install globally
 
+`npm run install:global` packs a tarball and installs a real standalone copy (not a symlink back to this checkout):
+
 ```bash
 cd mcp-party
 npm install
-npm install -g .
+npm run install:global
+
+# Hit EACCES on distro-packaged Node (default prefix /usr/local)?
+# Install into ~/.local instead (no sudo needed):
+npm_config_prefix=~/.local npm run install:global   # one-off
+# or make ~/.local your default global prefix:
+npm config set prefix ~/.local && npm run install:global
 ```
 
-This installs two global commands: `mcp-party` (the MCP server) and `mcp-party-watch` (live terminal viewer).
+This installs three global commands: `mcp-party` (the MCP server), `mcp-party-studio` (The Room web UI), and `mcp-party-watch` (live terminal viewer). *(For live-linked dev mode, use `npm link` instead.)*
 
 ### 2. Register once (user-wide)
 

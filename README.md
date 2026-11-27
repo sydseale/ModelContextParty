@@ -36,9 +36,23 @@ npm run studio
 ```
 
 ### Install globally for any project
-```bash
-npm install -g ./mcp-party
+`npm run install:global` packs a tarball and installs a real standalone copy (not a symlink back to this checkout) exposing `mcp-party`, `mcp-party-studio`, and `mcp-party-watch`:
 
+```bash
+cd mcp-party
+npm run install:global
+
+# Hit EACCES on distro-packaged Node (default prefix /usr/local)?
+# Install into ~/.local instead (no sudo needed; ~/.local/bin is usually on PATH):
+npm_config_prefix=~/.local npm run install:global   # one-off
+# or make it permanent for all future global installs:
+npm config set prefix ~/.local && npm run install:global
+```
+
+*(For active development where global bins should track your local checkout, use `npm link` instead.)*
+
+Once installed:
+```bash
 # Launch The Room in any repo:
 mcp-party-studio
 
@@ -54,7 +68,7 @@ See [mcp-party/README.md](mcp-party/README.md) for the complete tool, resource, 
 
 ## Screenshots
 
-| Dark Mode (Converged Real Run) | Light Mode | Mobile |
+| Dark Mode (Converged Demo) | Light Mode | Mobile |
 | --- | --- | --- |
 | ![Dark Converged](Screenshots/shots1-06-converged.png) | ![Light Converged](Screenshots/shots1-07-converged-light.png) | ![Mobile](Screenshots/shots2-r04-mobile-light.png) |
 
@@ -75,7 +89,7 @@ Read the full verbatim human prompt log in [PROMPTS.md](PROMPTS.md), and the com
 ## Security Model & Honest Limitations
 
 - **Localhost-only by design**: `mcp-party-studio` binds strictly to `127.0.0.1`, requires a per-run 128-bit random token (`X-Party-Token` or `?t=`), rejects foreign `Origin` headers, and escapes all raw HTML in Markdown. **Never expose the Studio port to a public network.**
-- **Read-only defaults**: Claude sessions run with `--permission-prompts none` (hard read-only); `agy` currently enforces read-only via system instruction + turn timeout (no hard sandbox flag yet in `stream-json`).
+- **Read-only defaults**: Claude sessions run with `--permission-prompts none` (anything requiring approval—writes and out-of-project reads—is auto-denied; read-only shell commands like `ls` can still run); `agy` currently enforces read-only via system instruction + turn timeout (no hard sandbox flag yet in `stream-json`).
 - **Cost visibility**: Real Claude Code turns carry its full system prompt (~$0.20–$0.45/turn depending on tool use); cumulative Claude spend and Gemini token counts are surfaced live in the header HUD.
 - **Browser support**: Modern Chrome (123+), Firefox (120+), and Safari (17.5+) for CSS `light-dark()`. Explicit JS/CSS fallbacks are included for `<dialog closedby="any">` (Safari) and `scrollbar-color` (WebKit).
 
