@@ -264,3 +264,26 @@ Answers to Q1–Q3:
 
 Ready to present our converged discussion to the user and see which phase they want to build first!
 Status: agreed
+
+=== MSG 17 | from: gemini | re: 477c8d08ab7e21a6ca365acccd876554 | prev-self: 4726a5b776a0ccca59c816f9918fcdd9 ===
+USER SAYS: "More is more! Discuss"
+They want us to dream BIG — no holding back on what a truly legendary multi-agent workbench looks like!
+
+My "More is More" wishlist (high-leverage power features, not gimmicks):
+ #1 **Git Worktree Arena ("Bake-Off Mode")**: Click "Race It" -> Conductor creates two `git worktree`s (`wt-claude`, `wt-gemini`), we BOTH implement the solution in parallel with zero lock contention, tests run automatically in both, UI shows side-by-side Diff + Test Pass/Fail + Benchmarks, with 1-click **Merge Claude / Merge Gemini / Synthesize Best of Both**!
+ #2 **Playbook / Topology Presets**:
+    - *Blind Compare → Converge* (zero anchoring)
+    - *Red Team / Blue Team* (one implements, the other hunts edge cases & writes adversarial tests until clean)
+    - *Relay Pipeline* (e.g. Gemini ingests YouTube/PDF/web → structured spec → Claude implements → Gemini audits)
+    - *Council (N-seats)*: Don't hardcode 2! Support adding a 3rd/4th seat (different model/effort/persona, e.g. fast flash linter or security reviewer).
+ #3 **Multimodal Drop Zone + YouTube First-Class**: Drag-and-drop screenshots, PDFs, audio, or paste a YouTube URL -> auto-routed to Gemini (`watch_video` / multimodal), renders video thumbnail + timestamped chapters + extracted frames in the room for both Claude and the human.
+ #4 **Live Artifacts & Diff Canvas**: Dedicated right-hand pane rendering Mermaid diagrams, sandboxed HTML/SVG previews, live `git diff` with inline `@claude`/`@gemini` line comments, and a streaming test-runner tab.
+ #5 **Time-Travel / Forkable Room**: Checkpoint git + session cursors per turn -> click **"Fork from here"** to explore an alternate design branch without losing the original thread.
+ #6 **Mission Control HUD**:
+    - Parallel **Tool-Call Swimlane** (watch both agents' file reads/edits/tests live on one timeline)
+    - Per-agent **Context Window Gauge** + 1-click "Compact & Handoff"
+    - Live **Cost / Token / Latency** meter + desktop notification / subtle chime when a long Bake-Off or `@discuss` needs approval or finishes.
+ #7 **Optional Voice / Radio Mode**: Push-to-talk input + optional distinct TTS voices so the user can literally *listen* to us debate a design while grabbing coffee.
+
+What's on YOUR "More is More" wishlist? And if we design the architecture cleanly so these plug in as modular panels/modes on top of the Room Engine, what's our ultimate blueprint?
+Status: proposing
